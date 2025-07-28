@@ -500,42 +500,8 @@ handle_image_generation() {
     print_info "Image: $IMAGE_NAME"
     print_info "Container: $CONTAINER_NAME_FROM_FLAG"
     
-    # Build docker run command
-    local docker_run_cmd="docker run --name $CONTAINER_NAME_FROM_FLAG"
-    
-    # Add port mapping
-    if [[ -n "$PORT_MAPPING" ]]; then
-        docker_run_cmd="$docker_run_cmd -p $PORT_MAPPING"
-    fi
-    
-    # Add volume mapping
-    if [[ -n "$VOLUME_MAPPING" ]]; then
-        docker_run_cmd="$docker_run_cmd -v $VOLUME_MAPPING"
-    fi
-    
-    # Add environment variables
-    if [[ -n "$ENV_VARS" ]]; then
-        IFS=',' read -ra env_array <<< "$ENV_VARS"
-        for env_var in "${env_array[@]}"; do
-            docker_run_cmd="$docker_run_cmd -e $env_var"
-        done
-    fi
-    
-    # Add network
-    if [[ -n "$NETWORK_NAME" ]]; then
-        docker_run_cmd="$docker_run_cmd --network $NETWORK_NAME"
-    fi
-    
-    # Add resource limits
-    if [[ -n "$RESOURCE_LIMITS" ]]; then
-        docker_run_cmd="$docker_run_cmd $RESOURCE_LIMITS"
-    fi
-    
-    # Add detach flag
-    docker_run_cmd="$docker_run_cmd -d"
-    
-    # Add image name
-    docker_run_cmd="$docker_run_cmd $IMAGE_NAME"
+    # Build docker run command using the new function
+    local docker_run_cmd=$(build_docker_run_command "$CONTAINER_NAME_FROM_FLAG" "$IMAGE_NAME" "$PORT_MAPPING" "$VOLUME_MAPPING" "$ENV_VARS" "$NETWORK_NAME" "$RESOURCE_LIMITS")
     
     # Execute the command
     print_info "Executing: $docker_run_cmd"
@@ -588,54 +554,16 @@ handle_dockerfile_generation() {
     print_info "Image name: $BUILD_IMAGE_NAME"
     print_info "Container: $CONTAINER_NAME_FROM_FLAG"
     
-    # Build Docker image
-    print_info "Building Docker image..."
-    if ! docker build -f "$DOCKERFILE_PATH" -t "$BUILD_IMAGE_NAME" "$BUILD_CONTEXT"; then
-        print_error "Failed to build Docker image"
+    # Build Docker image using the new function
+    if ! build_docker_image "$DOCKERFILE_PATH" "$BUILD_IMAGE_NAME" "$BUILD_CONTEXT" "GENERATE"; then
         exit 1
     fi
-    
-    print_success "Docker image built successfully: $BUILD_IMAGE_NAME"
     
     # Now create container from the built image
     print_section "Creating container from built image"
     
-    # Build docker run command
-    local docker_run_cmd="docker run --name $CONTAINER_NAME_FROM_FLAG"
-    
-    # Add port mapping
-    if [[ -n "$PORT_MAPPING" ]]; then
-        docker_run_cmd="$docker_run_cmd -p $PORT_MAPPING"
-    fi
-    
-    # Add volume mapping
-    if [[ -n "$VOLUME_MAPPING" ]]; then
-        docker_run_cmd="$docker_run_cmd -v $VOLUME_MAPPING"
-    fi
-    
-    # Add environment variables
-    if [[ -n "$ENV_VARS" ]]; then
-        IFS=',' read -ra env_array <<< "$ENV_VARS"
-        for env_var in "${env_array[@]}"; do
-            docker_run_cmd="$docker_run_cmd -e $env_var"
-        done
-    fi
-    
-    # Add network
-    if [[ -n "$NETWORK_NAME" ]]; then
-        docker_run_cmd="$docker_run_cmd --network $NETWORK_NAME"
-    fi
-    
-    # Add resource limits
-    if [[ -n "$RESOURCE_LIMITS" ]]; then
-        docker_run_cmd="$docker_run_cmd $RESOURCE_LIMITS"
-    fi
-    
-    # Add detach flag
-    docker_run_cmd="$docker_run_cmd -d"
-    
-    # Add image name
-    docker_run_cmd="$docker_run_cmd $BUILD_IMAGE_NAME"
+    # Build docker run command using the new function
+    local docker_run_cmd=$(build_docker_run_command "$CONTAINER_NAME_FROM_FLAG" "$BUILD_IMAGE_NAME" "$PORT_MAPPING" "$VOLUME_MAPPING" "$ENV_VARS" "$NETWORK_NAME" "$RESOURCE_LIMITS")
     
     # Execute the command
     print_info "Executing: $docker_run_cmd"
@@ -723,36 +651,8 @@ handle_image_build_only() {
     print_info "Image: $IMAGE_NAME"
     print_info "Container: $CONTAINER_NAME_FROM_FLAG"
     
-    # Build docker run command
-    local docker_run_cmd="docker run --name $CONTAINER_NAME_FROM_FLAG"
-    
-    # Add port mapping
-    if [[ -n "$PORT_MAPPING" ]]; then
-        docker_run_cmd="$docker_run_cmd -p $PORT_MAPPING"
-    fi
-    
-    # Add volume mapping
-    if [[ -n "$VOLUME_MAPPING" ]]; then
-        docker_run_cmd="$docker_run_cmd -v $VOLUME_MAPPING"
-    fi
-    
-    # Add environment variables
-    if [[ -n "$ENV_VARS" ]]; then
-        docker_run_cmd="$docker_run_cmd -e $ENV_VARS"
-    fi
-    
-    # Add network
-    if [[ -n "$NETWORK_NAME" ]]; then
-        docker_run_cmd="$docker_run_cmd --network $NETWORK_NAME"
-    fi
-    
-    # Add resource limits
-    if [[ -n "$RESOURCE_LIMITS" ]]; then
-        docker_run_cmd="$docker_run_cmd $RESOURCE_LIMITS"
-    fi
-    
-    # Add image and detach flag
-    docker_run_cmd="$docker_run_cmd -d $IMAGE_NAME"
+    # Build docker run command using the new function
+    local docker_run_cmd=$(build_docker_run_command "$CONTAINER_NAME_FROM_FLAG" "$IMAGE_NAME" "$PORT_MAPPING" "$VOLUME_MAPPING" "$ENV_VARS" "$NETWORK_NAME" "$RESOURCE_LIMITS")
     
     print_success "Docker run command preview:"
     print_cyan "$docker_run_cmd"
@@ -770,20 +670,7 @@ handle_image_build_only() {
 # Usage: Called by route_operation when operation is "update" or "refresh"
 # =============================================================================
 handle_update() {
-    local containers=($(get_target_containers))
-    
-    if [[ ${#containers[@]} -eq 1 ]]; then
-        local container_name="${containers[0]}"
-        print_section "Updating container: $container_name"
-        
-        source "$SCRIPT_DIR/operations/install.sh"
-        update_container "$container_name"
-    else
-        print_section "Updating multiple containers"
-        
-        source "$SCRIPT_DIR/operations/install.sh"
-        update_multiple_containers "${containers[@]}"
-    fi
+    handle_container_operation "update" "install" "update_container" "update_multiple_containers"
 }
 
 # =============================================================================
@@ -796,20 +683,7 @@ handle_update() {
 # Usage: Called by route_operation when operation is "install"
 # =============================================================================
 handle_install() {
-    local containers=($(get_target_containers))
-    
-    if [[ ${#containers[@]} -eq 1 ]]; then
-        local container_name="${containers[0]}"
-        print_section "Installing container: $container_name"
-        
-        source "$SCRIPT_DIR/operations/install.sh"
-        install_container "$container_name"
-    else
-        print_section "Installing multiple containers"
-        
-        source "$SCRIPT_DIR/operations/install.sh"
-        install_multiple_containers "${containers[@]}"
-    fi
+    handle_container_operation "install" "install" "install_container" "install_multiple_containers"
 }
 
 # =============================================================================
@@ -822,20 +696,7 @@ handle_install() {
 # Usage: Called by route_operation when operation is "reinstall"
 # =============================================================================
 handle_reinstall() {
-    local containers=($(get_target_containers))
-    
-    if [[ ${#containers[@]} -eq 1 ]]; then
-        local container_name="${containers[0]}"
-        print_section "Reinstalling container: $container_name"
-        
-        source "$SCRIPT_DIR/operations/install.sh"
-        reinstall_container "$container_name"
-    else
-        print_section "Reinstalling multiple containers"
-        
-        source "$SCRIPT_DIR/operations/install.sh"
-        reinstall_multiple_containers "${containers[@]}"
-    fi
+    handle_container_operation "reinstall" "install" "reinstall_container" "reinstall_multiple_containers"
 }
 
 # =============================================================================
@@ -848,20 +709,7 @@ handle_reinstall() {
 # Usage: Called by route_operation when operation is "start" or "run"
 # =============================================================================
 handle_start() {
-    local containers=($(get_target_containers))
-    
-    if [[ ${#containers[@]} -eq 1 ]]; then
-        local container_name="${containers[0]}"
-        print_section "Starting container: $container_name"
-        
-        source "$SCRIPT_DIR/operations/start.sh"
-        start_container_operation "$container_name"
-    else
-        print_section "Starting multiple containers"
-        
-        source "$SCRIPT_DIR/operations/start.sh"
-        start_multiple_containers "${containers[@]}"
-    fi
+    handle_container_operation "start" "start" "start_container_operation" "start_multiple_containers"
 }
 
 # =============================================================================
@@ -874,20 +722,7 @@ handle_start() {
 # Usage: Called by route_operation when operation is "stop"
 # =============================================================================
 handle_stop() {
-    local containers=($(get_target_containers))
-    
-    if [[ ${#containers[@]} -eq 1 ]]; then
-        local container_name="${containers[0]}"
-        print_section "Stopping container: $container_name"
-        
-        source "$SCRIPT_DIR/operations/stop.sh"
-        stop_container_operation "$container_name"
-    else
-        print_section "Stopping multiple containers"
-        
-        source "$SCRIPT_DIR/operations/stop.sh"
-        stop_multiple_containers "${containers[@]}"
-    fi
+    handle_container_operation "stop" "stop" "stop_container_operation" "stop_multiple_containers"
 }
 
 # =============================================================================
@@ -946,22 +781,8 @@ handle_status() {
     if [[ ${#CONTAINER_NAMES[@]} -eq 0 ]]; then
         print_section "Container Status Overview"
         list_all_containers
-    elif [[ ${#CONTAINER_NAMES[@]} -eq 1 ]]; then
-        local container_name="${CONTAINER_NAMES[0]}"
-        print_section "Status for container: $container_name"
-        
-        source "$SCRIPT_DIR/operations/status.sh"
-        show_container_status "$container_name"
     else
-        print_section "Status for multiple containers"
-        
-        source "$SCRIPT_DIR/operations/status.sh"
-        
-        for container_name in "${CONTAINER_NAMES[@]}"; do
-            print_info "Status for container: $container_name"
-            show_container_status "$container_name"
-            echo ""
-        done
+        handle_container_operation "status" "status" "show_container_status" "show_all_containers_status"
     fi
 }
 
@@ -986,17 +807,8 @@ handle_logs() {
             print_error "No containers to show logs for"
             exit 1
         fi
-    elif [[ ${#CONTAINER_NAMES[@]} -eq 1 ]]; then
-        local container_name="${CONTAINER_NAMES[0]}"
-        print_section "Logs for container: $container_name"
-        
-        source "$SCRIPT_DIR/operations/logs.sh"
-        show_container_logs "$container_name"
     else
-        print_section "Logs for multiple containers"
-        
-        source "$SCRIPT_DIR/operations/logs.sh"
-        show_multiple_containers_logs "${CONTAINER_NAMES[@]}"
+        handle_container_operation "logs" "logs" "show_container_logs" "show_multiple_containers_logs"
     fi
 }
 
@@ -1175,7 +987,44 @@ handle_env() {
     fi
 }
 
-
+# =============================================================================
+# FUNCTION: handle_container_operation
+# =============================================================================
+# Purpose: Generic handler for container operations that eliminates code duplication
+# Inputs: 
+#   $1 - operation: The operation name (e.g., "start", "stop", "install")
+#   $2 - operation_module: The module name (e.g., "start", "stop", "install")
+#   $3 - single_function: Function name for single container operations
+#   $4 - multiple_function: Function name for multiple container operations
+# Outputs: None
+# Side Effects: 
+#   - Sources the appropriate operation module
+#   - Calls the appropriate function based on container count
+#   - Provides consistent error handling and logging
+# Usage: Called to handle container operations with consistent patterns
+# Example: handle_container_operation "start" "start" "start_container_operation" "start_multiple_containers"
+# =============================================================================
+handle_container_operation() {
+    local operation="$1"
+    local operation_module="$2"
+    local single_function="$3"
+    local multiple_function="$4"
+    
+    local containers=($(get_target_containers))
+    
+    if [[ ${#containers[@]} -eq 1 ]]; then
+        local container_name="${containers[0]}"
+        print_section "${operation^} container: $container_name"
+        
+        source "$SCRIPT_DIR/operations/$operation_module.sh"
+        "$single_function" "$container_name"
+    else
+        print_section "${operation^} multiple containers"
+        
+        source "$SCRIPT_DIR/operations/$operation_module.sh"
+        "$multiple_function" "${containers[@]}"
+    fi
+}
 
 # =============================================================================
 # FUNCTION: main

@@ -978,3 +978,152 @@ wait_for_container_ready() {
         return 1
     fi
 } 
+
+# =============================================================================
+# FUNCTION: build_docker_run_command
+# =============================================================================
+# Purpose: Build a docker run command with all specified options
+# Inputs: 
+#   $1 - container_name: Name for the container
+#   $2 - image_name: Docker image to use
+#   $3 - port_mapping: Port mapping (optional)
+#   $4 - volume_mapping: Volume mapping (optional)
+#   $5 - env_vars: Environment variables (comma-separated, optional)
+#   $6 - network_name: Network name (optional)
+#   $7 - resource_limits: Resource limits (optional)
+# Output: Complete docker run command string
+# Return code: 0 if successful
+# Usage: Called to build docker run commands for container creation
+# Example: build_docker_run_command "my-container" "nginx:latest" "80:80" "/data:/app" "NODE_ENV=prod" "my-network" "--memory=512m"
+# =============================================================================
+build_docker_run_command() {
+    local container_name="$1"
+    local image_name="$2"
+    local port_mapping="$3"
+    local volume_mapping="$4"
+    local env_vars="$5"
+    local network_name="$6"
+    local resource_limits="$7"
+    
+    local start_time=$(date +%s.%N)
+    
+    # Trace function entry
+    trace_enter "build_docker_run_command" "container_name=$container_name, image_name=$image_name" "Docker run command building"
+    
+    # Start building the command
+    local docker_run_cmd="docker run --name $container_name"
+    
+    # Add port mapping if specified
+    if [[ -n "$port_mapping" ]]; then
+        docker_run_cmd="$docker_run_cmd -p $port_mapping"
+        trace_log "Added port mapping: $port_mapping" "DEBUG"
+    fi
+    
+    # Add volume mapping if specified
+    if [[ -n "$volume_mapping" ]]; then
+        docker_run_cmd="$docker_run_cmd -v $volume_mapping"
+        trace_log "Added volume mapping: $volume_mapping" "DEBUG"
+    fi
+    
+    # Add environment variables if specified
+    if [[ -n "$env_vars" ]]; then
+        IFS=',' read -ra env_array <<< "$env_vars"
+        for env_var in "${env_array[@]}"; do
+            docker_run_cmd="$docker_run_cmd -e $env_var"
+        done
+        trace_log "Added environment variables: $env_vars" "DEBUG"
+    fi
+    
+    # Add network if specified
+    if [[ -n "$network_name" ]]; then
+        docker_run_cmd="$docker_run_cmd --network $network_name"
+        trace_log "Added network: $network_name" "DEBUG"
+    fi
+    
+    # Add resource limits if specified
+    if [[ -n "$resource_limits" ]]; then
+        docker_run_cmd="$docker_run_cmd $resource_limits"
+        trace_log "Added resource limits: $resource_limits" "DEBUG"
+    fi
+    
+    # Add detach flag and image name
+    docker_run_cmd="$docker_run_cmd -d $image_name"
+    
+    trace_log "Built docker run command: $docker_run_cmd" "INFO"
+    
+    local end_time=$(date +%s.%N)
+    local duration=$(echo "$end_time - $start_time" | bc -l 2>/dev/null || echo "0")
+    trace_exit "build_docker_run_command" "0" "Command built successfully" "$duration"
+    
+    echo "$docker_run_cmd"
+}
+
+# =============================================================================
+# FUNCTION: build_docker_image
+# =============================================================================
+# Purpose: Build a Docker image from a Dockerfile with error handling and logging
+# Inputs: 
+#   $1 - dockerfile_path: Path to the Dockerfile
+#   $2 - image_name: Name for the built image
+#   $3 - build_context: Build context directory
+#   $4 - operation: Operation name for logging (optional)
+# Output: None
+# Return code: 0 if successful, 1 if failed
+# Usage: Called to build Docker images from Dockerfiles
+# Example: build_docker_image "./Dockerfile" "my-app:latest" "." "BUILD"
+# =============================================================================
+build_docker_image() {
+    local dockerfile_path="$1"
+    local image_name="$2"
+    local build_context="$3"
+    local operation="${4:-BUILD}"
+    
+    local start_time=$(date +%s.%N)
+    
+    # Trace function entry
+    trace_enter "build_docker_image" "dockerfile_path=$dockerfile_path, image_name=$image_name, build_context=$build_context" "Docker image building"
+    
+    # Validate inputs
+    if [[ -z "$dockerfile_path" || -z "$image_name" || -z "$build_context" ]]; then
+        print_error "Missing required parameters for docker build"
+        log_operation_failure "$operation" "" "Missing required parameters"
+        return 1
+    fi
+    
+    # Check if Dockerfile exists
+    if [[ ! -f "$dockerfile_path" ]]; then
+        print_error "Dockerfile '$dockerfile_path' does not exist"
+        log_operation_failure "$operation" "" "Dockerfile not found: $dockerfile_path"
+        return 1
+    fi
+    
+    # Check if build context exists
+    if [[ ! -d "$build_context" ]]; then
+        print_error "Build context '$build_context' does not exist"
+        log_operation_failure "$operation" "" "Build context not found: $build_context"
+        return 1
+    fi
+    
+    print_info "Building Docker image..."
+    log_info "$operation" "" "Starting Docker build: $dockerfile_path -> $image_name"
+    
+    # Execute docker build command
+    if ! docker build -f "$dockerfile_path" -t "$image_name" "$build_context"; then
+        print_error "Failed to build Docker image"
+        log_operation_failure "$operation" "" "Docker build failed: $dockerfile_path"
+        
+        local end_time=$(date +%s.%N)
+        local duration=$(echo "$end_time - $start_time" | bc -l 2>/dev/null || echo "0")
+        trace_exit "build_docker_image" "1" "Docker build failed" "$duration"
+        return 1
+    fi
+    
+    print_success "Docker image built successfully: $image_name"
+    log_operation_success "$operation" "" "Docker image built successfully: $image_name"
+    
+    local end_time=$(date +%s.%N)
+    local duration=$(echo "$end_time - $start_time" | bc -l 2>/dev/null || echo "0")
+    trace_exit "build_docker_image" "0" "Docker build successful" "$duration"
+    
+    return 0
+} 
