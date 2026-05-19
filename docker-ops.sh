@@ -13,11 +13,13 @@
 
 set -euo pipefail
 
-# Set up cleanup trap for animation
-trap cleanup_animation EXIT INT TERM
+# NOTE: the EXIT/INT/TERM trap is registered near the bottom of this file
+# (after cleanup_on_exit is defined). Registering it here would fail because
+# cleanup_animation lives in lib/utils.sh which hasn't been sourced yet, and a
+# second `trap ... EXIT` later in the file silently replaces the first.
 
 # Script information
-SCRIPT_NAME="docker_mgr.sh"
+SCRIPT_NAME="docker-ops.sh"
 SCRIPT_VERSION="1.0.0"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -1060,32 +1062,36 @@ main() {
 # =============================================================================
 # FUNCTION: cleanup_on_exit
 # =============================================================================
-# Purpose: Cleanup function called when the script exits
-# Inputs: None
+# Purpose: Single combined cleanup handler invoked on script termination.
+#          Runs once regardless of whether EXIT, INT, or TERM fires (a guard
+#          flag prevents re-entry if more than one of those signals reaches us).
+# Inputs:  None
 # Outputs: None
-# Side Effects: 
+# Side Effects:
+#   - Stops any background dots animation (must run first so subsequent log
+#     output isn't overwritten by trailing animation frames)
 #   - Logs script completion
 #   - Syncs state with Docker
 #   - Cleans up temporary files
-#   - Cleans up tracing resources
-# Usage: Called automatically via trap on script exit
+#   - Cleans up tracing resources (if tracing enabled)
+# Usage: Registered via `trap cleanup_on_exit EXIT INT TERM` near the bottom
+#        of this file, after all library modules have been sourced.
 # =============================================================================
 cleanup_on_exit() {
+    [[ "${CLEANUP_ON_EXIT_DONE:-0}" -eq 1 ]] && return 0
+    CLEANUP_ON_EXIT_DONE=1
+
+    cleanup_animation
     log_info "EXIT" "" "Script execution completed"
-    
-    # Sync state with Docker before exiting
+
     sync_state_with_docker
-    
     cleanup_temp_files
-    
-    # Clean up tracing if enabled
-    if [[ "$TRACE_ENABLED" == "true" ]]; then
+
+    if [[ "${TRACE_ENABLED:-false}" == "true" ]]; then
         cleanup_tracing
     fi
 }
 
-# Set up exit trap
-trap cleanup_on_exit EXIT
+trap cleanup_on_exit EXIT INT TERM
 
-# Run main function with all arguments
 main "$@"
