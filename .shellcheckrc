@@ -1,0 +1,65 @@
+# ============================================================================
+# Shellcheck configuration for docker-ops-manager
+# ----------------------------------------------------------------------------
+# These disables are *temporary* — they silence pre-existing patterns that
+# are explicitly deferred to TECHNICAL_DEBT.md (and will be tackled as a
+# standalone cleanup chunk later). Each disable below documents the reason
+# and the occurrence count as of the most recent chunk.
+#
+# To restore a check: remove the corresponding `disable=` line, run
+# `shellcheck -x docker-ops.sh lib/*.sh operations/*.sh tests/*.sh`, and
+# either fix the offending sites or re-disable with an updated comment.
+#
+# Codes NOT disabled here (and kept visible) are small-count items that
+# may indicate real bugs — SC2128, SC2178, SC2120, SC2184, SC2188 — they
+# show up only a handful of times each and warrant case-by-case judgment.
+# ============================================================================
+
+# SC2155 — Declare and assign separately to avoid masking return values.
+#   Occurrences: 435 (cosmetic-only after chunk-4 iteration-3 audit).
+#   Pattern: `local x=$(cmd)` masks cmd's exit code. Correct form is
+#     `local x; x=$(cmd)`.
+#
+#   Chunk 4 iteration 3 audited the DANGEROUS subset specifically: any site
+#   where `local x=$(cmd)` was immediately followed by `local rc=$?` (or
+#   similar) that drove a decision. That pattern always returns 0 from
+#   `local` rather than from `cmd`, making the "if [[ $rc -eq 0 ]]"
+#   success/failure branch always-success — silently swallowing failures.
+#   41 such sites were found and fixed; 0 remain. (See chunk_4_edit.md
+#   Iteration 3 + the force-stop bug discovery that triggered the audit.)
+#
+#   The 435 remaining SC2155 occurrences are purely cosmetic — sites where
+#   only the variable's value is consumed, not the inner command's exit
+#   code. They're tracked in TECHNICAL_DEBT.md as a future mechanical
+#   cleanup but do not affect runtime correctness.
+#
+#   New code: please use `local x; x=$(cmd)` for any pattern where you
+#   intend to check $?. The audit-style grep that finds the dangerous form
+#   is documented in chunk_4_edit.md.
+disable=SC2155
+
+# SC2034 — Variable appears unused.
+#   Occurrences: 20.
+#   Mostly false positives: globals declared in docker-ops.sh (SCRIPT_NAME,
+#   SCRIPT_VERSION, FORCE, TIMEOUT, NO_START, LOG_LEVEL, TRACE_ENABLED,
+#   IMAGE_NAME, CONTAINER_NAME_FROM_FLAG, ...) read in sourced lib/* and
+#   operations/* modules. Shellcheck cannot follow non-const sources so
+#   it can't see the cross-file usage.
+disable=SC2034
+
+# SC2207 — Prefer mapfile or read -a to split command output.
+#   Occurrences: 7.
+#   Pattern: `arr=($(cmd))` in places like handle_container_operation's
+#   target-containers resolution. Word-splitting is fine for the current
+#   call sites (container names are well-behaved), but the mapfile/read -a
+#   form is more robust. Deferred to TECHNICAL_DEBT.md.
+disable=SC2207
+
+# SC1090 — ShellCheck can't follow non-constant source.
+#   Occurrences: 2.
+#   Pattern: route_operation and handle_container_operation do
+#   `source "$SCRIPT_DIR/operations/$operation_module.sh"` to lazy-load
+#   the operation handler. We could add inline `# shellcheck source=/dev/null`
+#   per-site, but disabling globally is less noisy. Revisit if we ever add
+#   actual static linting of the operation modules separately.
+disable=SC1090
