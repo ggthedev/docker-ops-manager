@@ -378,33 +378,37 @@ export_container_logs() {
 # =============================================================================
 show_multiple_containers_logs() {
     local containers=("$@")
-    local lines="${containers[-1]}"
-    unset "containers[-1]"
+    # Line count is configured via $DOCKER_OPS_LOG_LINES (default 50). A real
+    # `--lines` flag would be cleaner; captured in TECHNICAL_DEBT.md. We do not
+    # pop a trailing positional arg as the line count any more — that pattern
+    # silently dropped the last container whenever its name wasn't a number
+    # (i.e. always, in practice).
+    local lines="${DOCKER_OPS_LOG_LINES:-50}"
     local operation="LOGS_MULTIPLE"
-    
-    log_operation_start "$operation" "" "Showing logs for multiple containers"
-    
+
+    log_operation_start "$operation" "" "Showing logs for ${#containers[@]} containers (lines=$lines)"
+
     if [[ ${#containers[@]} -eq 0 ]]; then
         print_error "No containers specified"
         return 1
     fi
-    
-    # Default lines if not specified
-    if [[ -z "$lines" || ! "$lines" =~ ^[0-9]+$ ]]; then
+
+    if ! [[ "$lines" =~ ^[0-9]+$ ]]; then
+        print_warning "DOCKER_OPS_LOG_LINES='$lines' is not a positive integer; falling back to 50"
         lines=50
     fi
-    
+
     for container_name in "${containers[@]}"; do
         print_header "Logs for Container: $container_name"
-        
+
         if show_container_logs "$container_name" "$lines"; then
             echo
         else
             print_warning "Failed to get logs for container: $container_name"
         fi
     done
-    
-    log_operation_success "$operation" "" "Logs for multiple containers displayed"
+
+    log_operation_success "$operation" "" "Logs displayed for ${#containers[@]} containers"
 }
 
 # =============================================================================

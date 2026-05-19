@@ -123,66 +123,81 @@ show_container_status() {
 # =============================================================================
 # FUNCTION: show_all_containers_status
 # =============================================================================
-# Purpose: Display status overview for all containers on the system
-# Inputs: None
-# Outputs: Status summary for all containers to stdout
-# Side Effects: 
-#   - Retrieves all containers from Docker
-#   - Displays formatted status overview
-#   - Provides summary statistics
+# Purpose: Display status for the containers passed as arguments. If no args
+#          are provided, falls back to listing every container on the host
+#          (legacy "all" behaviour — kept for any future caller that wants it).
+# Inputs:
+#   $@ - container names to display status for (zero or more)
+# Outputs: Status table to stdout
+# Side Effects: None (read-only docker queries)
 # Return code: 0 if successful, 1 if failed
-# Usage: Called when overview of all containers is needed
-# Example: show_all_containers_status
+# Usage: Wired as the multi-container handler in handle_container_operation,
+#        which passes every name from CONTAINER_NAMES.
+# Example: show_all_containers_status web db cache
 # =============================================================================
 show_all_containers_status() {
-    local operation="STATUS_ALL"
-    
-    log_operation_start "$operation" "" "Showing status for all containers"
-    
-    # Get all containers
-    local all_containers=$(docker ps -a --format "{{.Names}}" 2>/dev/null)
-    if [[ -z "$all_containers" ]]; then
-        print_info "No containers found"
-        return 0
-    fi
-    
-    local container_array=()
-    while IFS= read -r container; do
-        if [[ -n "$container" ]]; then
-            container_array+=("$container")
+    local containers=("$@")
+    local operation="STATUS_MULTIPLE"
+
+    if [[ ${#containers[@]} -eq 0 ]]; then
+        # Legacy host-wide listing — no caller in the current dispatch path
+        # uses this, but keeping it preserves behaviour for any direct caller.
+        log_operation_start "$operation" "" "Showing status for all containers on host"
+
+        local all_containers
+        all_containers=$(docker ps -a --format "{{.Names}}" 2>/dev/null)
+        if [[ -z "$all_containers" ]]; then
+            print_info "No containers found"
+            return 0
         fi
-    done <<< "$all_containers"
-    
-    if [[ ${#container_array[@]} -eq 0 ]]; then
-        print_info "No containers found"
-        return 0
+        while IFS= read -r container; do
+            [[ -n "$container" ]] && containers+=("$container")
+        done <<< "$all_containers"
+
+        if [[ ${#containers[@]} -eq 0 ]]; then
+            print_info "No containers found"
+            return 0
+        fi
+        print_header "All Containers Status"
+    else
+        log_operation_start "$operation" "" "Showing status for ${#containers[@]} containers"
+        print_header "Status for ${#containers[@]} containers"
     fi
-    
-    print_header "All Containers Status"
-    
+
     local running_count=0
     local stopped_count=0
-    
-    for container_name in "${container_array[@]}"; do
-        local status=$(get_container_status "$container_name")
-        local image=$(get_container_image "$container_name")
-        
-        if [[ "$status" == "running" ]]; then
-            print_green "✓ $container_name ($image) - $status"
-            running_count=$((running_count + 1))
-        else
-            print_red "✗ $container_name ($image) - $status"
-            stopped_count=$((stopped_count + 1))
-        fi
+    local not_found_count=0
+
+    for container_name in "${containers[@]}"; do
+        local status
+        status=$(get_container_status "$container_name")
+        local image
+        image=$(get_container_image "$container_name")
+
+        case "$status" in
+            running)
+                print_green "✓ $container_name ($image) - $status"
+                running_count=$((running_count + 1))
+                ;;
+            not_found)
+                print_red "✗ $container_name - not found"
+                not_found_count=$((not_found_count + 1))
+                ;;
+            *)
+                print_red "✗ $container_name ($image) - $status"
+                stopped_count=$((stopped_count + 1))
+                ;;
+        esac
     done
     
     echo
     echo "Summary:"
-    echo "  Running: $running_count"
-    echo "  Stopped: $stopped_count"
-    echo "  Total: ${#container_array[@]}"
-    
-    log_operation_success "$operation" "" "Status for all containers displayed"
+    echo "  Running:   $running_count"
+    echo "  Stopped:   $stopped_count"
+    echo "  Not found: $not_found_count"
+    echo "  Total:     ${#containers[@]}"
+
+    log_operation_success "$operation" "" "Status displayed for ${#containers[@]} containers"
 }
 
 # =============================================================================

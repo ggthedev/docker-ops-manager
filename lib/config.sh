@@ -158,7 +158,19 @@ validate_config() {
     if ! command -v jq &> /dev/null; then
         errors+=("jq is not installed (required for JSON processing)")
     fi
-    
+
+    # Soft warning for yq. We do NOT abort startup for it: only Compose YAML
+    # parsing actually needs yq, so commands like list/status/logs/stop/start
+    # should still work without it. The hard rejection lives inside
+    # extract_docker_compose_containers / get_docker_compose_config so the
+    # error fires at the right moment with a contextually-helpful message.
+    # We emit the heads-up to stderr so capturing $(validate_config) (which
+    # collects error lines on stdout) is unaffected.
+    if ! command -v yq &> /dev/null; then
+        printf '%bWARN%b yq is not installed. Compose YAML operations (generate / install from .yml) will be unavailable. Install with: brew install yq\n' \
+            '\033[1;33m' '\033[0m' >&2
+    fi
+
     # Check if configuration directory is writable
     if [[ ! -w "$DOCKER_OPS_CONFIG_DIR" ]]; then
         errors+=("Configuration directory is not writable: $DOCKER_OPS_CONFIG_DIR")

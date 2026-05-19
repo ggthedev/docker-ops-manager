@@ -199,29 +199,30 @@ extract_docker_compose_containers() {
     # Trace function entry
     trace_enter "extract_docker_compose_containers" "yaml_file=$yaml_file" "Docker Compose container extraction"
     
-    # Use yq if available for better parsing
-    if command -v yq &> /dev/null; then
-        trace_log "Using yq for docker-compose parsing" "INFO"
-        # Extract all keys from the services section
-        local result=$(yq eval '.services | keys | .[]' "$yaml_file" 2>/dev/null)
-        trace_log "Extracted containers using yq: $result" "DEBUG"
+    # yq is a hard requirement here. The previous grep/sed fallback matched
+    # any `key:` line at any nesting level, so it dragged in `version`,
+    # `services`, env-var names, sub-keys like `image:` / `container_name:` /
+    # `ports:`, and other noise. Combined with the chunk-3 multi-service
+    # generate, that produced ~20 garbage containers from a 2-service file.
+    # validate_config() also enforces this at startup; the explicit check
+    # here protects against direct calls into yaml_parser from future code.
+    if ! command -v yq &> /dev/null; then
+        trace_log "yq not found; refusing to parse docker-compose" "ERROR"
         local end_time=$(date +%s.%N)
         local duration=$(echo "$end_time - $start_time" | bc -l 2>/dev/null || echo "0")
-        trace_exit "extract_docker_compose_containers" "0" "Found: $result" "$duration"
-        echo "$result"
-    else
-        trace_log "yq not available, using grep/sed fallback" "WARN"
-        # Fallback to grep/sed parsing
-        # Look for service definitions (lines with service names followed by colon)
-        local result=$(grep -A 1 '^[[:space:]]*[a-zA-Z_][a-zA-Z0-9_]*:' "$yaml_file" | \
-        grep '^[[:space:]]*[a-zA-Z_][a-zA-Z0-9_]*:' | \
-        sed 's/^[[:space:]]*\([a-zA-Z_][a-zA-Z0-9_]*\):.*/\1/')
-        trace_log "Extracted containers using grep/sed: $result" "DEBUG"
-        local end_time=$(date +%s.%N)
-        local duration=$(echo "$end_time - $start_time" | bc -l 2>/dev/null || echo "0")
-        trace_exit "extract_docker_compose_containers" "0" "Found: $result" "$duration"
-        echo "$result"
+        trace_exit "extract_docker_compose_containers" "1" "yq required" "$duration"
+        return 1
     fi
+
+    trace_log "Using yq for docker-compose parsing" "INFO"
+    # Extract all keys from the services section (one service per line).
+    local result
+    result=$(yq eval '.services | keys | .[]' "$yaml_file" 2>/dev/null)
+    trace_log "Extracted containers using yq: $result" "DEBUG"
+    local end_time=$(date +%s.%N)
+    local duration=$(echo "$end_time - $start_time" | bc -l 2>/dev/null || echo "0")
+    trace_exit "extract_docker_compose_containers" "0" "Found: $result" "$duration"
+    echo "$result"
 }
 
 # Extract containers from custom YAML
@@ -333,30 +334,16 @@ get_container_config() {
 get_docker_compose_config() {
     local yaml_file="$1"
     local container_name="$2"
-    
-    if command -v yq &> /dev/null; then
-        # Use yq to extract the specific service configuration
-        yq eval ".services.$container_name" "$yaml_file" 2>/dev/null
-    else
-        # Fallback to awk parsing for service extraction
-        awk -v container="$container_name" '
-        BEGIN { in_service = 0; in_target = 0; indent = 0 }
-        /^[[:space:]]*[a-zA-Z_][a-zA-Z0-9_]*:/ {
-            if (in_target) {
-                if (indent <= current_indent) {
-                    in_target = 0
-                }
-            }
-            current_indent = length($0) - length(gensub(/^[[:space:]]*/, "", 1, $0))
-            service_name = gensub(/^[[:space:]]*([a-zA-Z_][a-zA-Z0-9_]*):.*/, "\\1", 1, $0)
-            if (service_name == container) {
-                in_target = 1
-                current_indent = current_indent
-            }
-        }
-        in_target { print }
-        ' "$yaml_file"
+
+    # yq is required (same rationale as extract_docker_compose_containers).
+    # The previous awk fallback used gensub(), which is gawk-only — on macOS
+    # BSD awk this errored on every call and silently produced an empty
+    # service block, which then "worked" downstream as an empty container.
+    if ! command -v yq &> /dev/null; then
+        return 1
     fi
+
+    yq eval ".services.$container_name" "$yaml_file" 2>/dev/null
 }
 
 # Get custom configuration

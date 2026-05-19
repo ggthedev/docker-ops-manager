@@ -108,9 +108,13 @@ cleanup_container() {
 # Example: cleanup_multiple_containers "web" "db" "cache" true
 # =============================================================================
 cleanup_multiple_containers() {
+    # All positional args are container names. The force flag is read from the
+    # global $FORCE set by args_parser, not popped off the args — the pop
+    # pattern dropped the last container any time a caller didn't append
+    # "$FORCE" (three in-module callers), and was also fragile if a container
+    # was literally named "true" or "false".
     local containers=("$@")
-    local force="${containers[-1]}"
-    unset "containers[-1]"
+    local force="${FORCE:-false}"
     local operation="CLEANUP_MULTIPLE"
     
     trace_enter "cleanup_multiple_containers" "containers=${containers[*]}, force=$force" "Cleaning up multiple containers"

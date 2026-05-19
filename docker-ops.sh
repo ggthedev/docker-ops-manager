@@ -153,10 +153,12 @@ route_operation() {
                 source "$SCRIPT_DIR/operations/cleanup.sh"
                 full_system_cleanup "$FORCE"
             elif [[ ${#CONTAINER_NAMES[@]} -gt 1 ]]; then
-                # Multiple containers specified
+                # Multiple containers specified. cleanup_multiple_containers
+                # reads $FORCE from the global, so all positional args are
+                # passed through as container names.
                 print_section "Cleaning up multiple containers"
                 source "$SCRIPT_DIR/operations/cleanup.sh"
-                cleanup_multiple_containers "${CONTAINER_NAMES[@]}" "$FORCE"
+                cleanup_multiple_containers "${CONTAINER_NAMES[@]}"
             else
                 # No container specified - check if we have a last container
                 local last_container=$(get_last_container)
@@ -245,61 +247,85 @@ handle_generate() {
     done
     
     if [[ ${#YAML_FILES[@]} -eq 1 ]]; then
-        # Single YAML file - use existing logic
+        # Single YAML file
         local yaml_file="${YAML_FILES[0]}"
         local container_name=""
         if [[ ${#CONTAINER_NAMES[@]} -gt 0 ]]; then
             container_name="${CONTAINER_NAMES[0]}"
         fi
-        
+
+        source "$SCRIPT_DIR/operations/generate.sh"
+
         if [[ -z "$container_name" ]]; then
-            # Extract container name from YAML
-            local yaml_type=$(detect_yaml_type "$yaml_file")
-            local containers=$(extract_container_names "$yaml_file" "$yaml_type" | head -1)
-            if [[ -n "$containers" ]]; then
-                container_name="$containers"
-            else
+            # No container name passed: extract all services from the YAML.
+            # If the file has multiple services, generate every one of them.
+            # If it has exactly one, fall through to the existing single-service path.
+            local yaml_type
+            yaml_type=$(detect_yaml_type "$yaml_file")
+            local containers
+            containers=$(extract_container_names "$yaml_file" "$yaml_type")
+            if [[ -z "$containers" ]]; then
                 print_error "Could not extract container name from YAML file"
                 exit 1
             fi
+
+            local service_count
+            service_count=$(printf '%s\n' "$containers" | grep -c .)
+
+            if [[ "$service_count" -gt 1 ]]; then
+                print_section "Generating all $service_count services from $(basename "$yaml_file")"
+                parse_yaml_summary "$yaml_file"
+                generate_all_from_yaml "$yaml_file"
+                return
+            fi
+
+            # Exactly one service in the file
+            container_name="$containers"
         fi
-        
+
         print_section "Generating container from YAML"
         parse_yaml_summary "$yaml_file"
-        
-        # Execute generate operation
-        source "$SCRIPT_DIR/operations/generate.sh"
+
         generate_from_yaml "$yaml_file" "$container_name"
     else
         # Multiple YAML files
         print_section "Generating containers from multiple YAML files"
-        
+
         source "$SCRIPT_DIR/operations/generate.sh"
-        
+
         local success_count=0
         local total_count=${#YAML_FILES[@]}
-        
+
         for yaml_file in "${YAML_FILES[@]}"; do
             print_info "Processing YAML file: $yaml_file"
             parse_yaml_summary "$yaml_file"
-            
-            # Extract container name from YAML
-            local yaml_type=$(detect_yaml_type "$yaml_file")
-            local containers=$(extract_container_names "$yaml_file" "$yaml_type" | head -1)
-            local container_name=""
-            
-            if [[ -n "$containers" ]]; then
-                container_name="$containers"
-            else
+
+            local yaml_type
+            yaml_type=$(detect_yaml_type "$yaml_file")
+            local containers
+            containers=$(extract_container_names "$yaml_file" "$yaml_type")
+
+            if [[ -z "$containers" ]]; then
                 print_error "Could not extract container name from YAML file: $yaml_file"
                 continue
             fi
-            
-            if generate_from_yaml "$yaml_file" "$container_name"; then
-                success_count=$((success_count + 1))
+
+            local service_count
+            service_count=$(printf '%s\n' "$containers" | grep -c .)
+
+            if [[ "$service_count" -gt 1 ]]; then
+                # Multi-service file: delegate to generate_all_from_yaml
+                if generate_all_from_yaml "$yaml_file"; then
+                    success_count=$((success_count + 1))
+                fi
+            else
+                # Single-service file: existing single-service path
+                if generate_from_yaml "$yaml_file" "$containers"; then
+                    success_count=$((success_count + 1))
+                fi
             fi
         done
-        
+
         # Summary
         if [[ $success_count -eq $total_count ]]; then
             print_success "All $total_count YAML files processed successfully"

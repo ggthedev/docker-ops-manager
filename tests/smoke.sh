@@ -92,11 +92,16 @@ run_test_exit() {
 # run_test_grep
 #   Run a command, assert exit code AND stdout/stderr contains pattern.
 #   Args: name expected_exit grep_extended_pattern cmd...
+#
+#   expected_exit semantics:
+#     N >= 0  → exit code must equal N
+#     -1      → wildcard, any exit code is acceptable (use when the inner
+#               command is expected to fail and you only care about output)
 # -----------------------------------------------------------------------------
 run_test_grep() {
     local name=$1 expected_exit=$2 pattern=$3
     shift 3
-    local out exit_code matched=no
+    local out exit_code matched=no exit_ok=no
 
     echo
     echo "${BLUE}=== ${name} ===${NC}"
@@ -106,11 +111,19 @@ run_test_grep() {
     out=$("$@" 2>&1)
     exit_code=$?
 
-    if echo "$out" | grep -qE "$pattern"; then
+    # Collapse newlines into spaces for the match check so patterns like
+    # "a.*b" can span across multiple output lines. The original $out is
+    # preserved for the failure diagnostic below — we only flatten for
+    # matching, not for display.
+    if printf '%s' "$out" | tr '\n' ' ' | grep -qE "$pattern"; then
         matched=yes
     fi
 
-    if [[ "$exit_code" -eq "$expected_exit" && "$matched" == "yes" ]]; then
+    if [[ "$expected_exit" -lt 0 || "$exit_code" -eq "$expected_exit" ]]; then
+        exit_ok=yes
+    fi
+
+    if [[ "$exit_ok" == "yes" && "$matched" == "yes" ]]; then
         echo "${GREEN}  PASS${NC}  exit=${exit_code}  pattern matched"
         PASSED=$((PASSED + 1))
         RESULTS+=("PASS  ${name}")
@@ -148,6 +161,31 @@ run_test_grep "version_flag"     0 "([0-9]+\\.[0-9]+\\.[0-9]+|[Vv]ersion)"   "$M
 run_test_grep "version_short"    0 "([0-9]+\\.[0-9]+\\.[0-9]+|[Vv]ersion)"   "$MAIN_SCRIPT" -v
 run_test_grep "env_operation"    0 "Configuration Directory|Environment Variables" "$MAIN_SCRIPT" env
 run_test_exit "list_containers"  0                                            "$MAIN_SCRIPT" list containers
+
+# -----------------------------------------------------------------------------
+# Multi-container dispatch (Chunk 3)
+#
+# These names are intentionally bogus — we don't need real containers to assert
+# that the dispatcher iterates over every passed name. Pre-chunk-3:
+#   - `status xxxxnope-a xxxxnope-b` would have ignored both names and listed
+#     every container on the host instead, so xxxxnope-* names would not
+#     appear in output.
+#   - `logs xxxxnope-a xxxxnope-b` would have popped xxxxnope-b as a line
+#     count, then errored on lines=xxxxnope-b regex, then shown only logs for
+#     xxxxnope-a — xxxxnope-b would not appear in output.
+# Post-chunk-3, both names must appear in output (regardless of exit code).
+# -----------------------------------------------------------------------------
+
+run_test_grep "status_multi_iterates"  0 "xxxxnope-a.*xxxxnope-b|xxxxnope-b.*xxxxnope-a" \
+    "$MAIN_SCRIPT" status xxxxnope-a xxxxnope-b
+# logs against missing containers returns non-zero from inner show_container_logs;
+# the dispatcher itself still completes the loop — we only assert that both
+# names appear in output.
+run_test_grep "logs_multi_iterates"    -1 "xxxxnope-a.*xxxxnope-b|xxxxnope-b.*xxxxnope-a" \
+    "$MAIN_SCRIPT" logs xxxxnope-a xxxxnope-b
+# Note: run_test_grep above passes expected_exit=-1 as a sentinel meaning
+# "any exit code is fine"; run_test_grep treats negative values as wildcards
+# (see helper definition).
 
 # -----------------------------------------------------------------------------
 # Summary
