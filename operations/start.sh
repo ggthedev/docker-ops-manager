@@ -130,13 +130,12 @@ start_multiple_containers() {
         trace_exit "start_multiple_containers" "0" "All $total_count containers started successfully" "$duration"
         log_operation_success "$operation" "" "All $total_count containers started successfully"
         print_success "All $total_count containers started successfully"
-    else
-        trace_exit "start_multiple_containers" "0" "Started $success_count out of $total_count containers" "$duration"
-        log_operation_failure "$operation" "" "Started $success_count out of $total_count containers"
-        print_warning "Started $success_count out of $total_count containers"
+        return 0
     fi
-    
-    return 0
+    trace_exit "start_multiple_containers" "1" "Started $success_count out of $total_count containers" "$duration"
+    log_operation_failure "$operation" "" "Started $success_count out of $total_count containers"
+    print_warning "Started $success_count out of $total_count containers"
+    return 1
 }
 
 # =============================================================================

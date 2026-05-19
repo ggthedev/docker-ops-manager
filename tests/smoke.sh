@@ -188,6 +188,20 @@ run_test_grep "logs_multi_iterates"    -1 "xxxxnope-a.*xxxxnope-b|xxxxnope-b.*xx
 # (see helper definition).
 
 # -----------------------------------------------------------------------------
+# Argument validation + exit-code propagation (Chunk 4)
+# -----------------------------------------------------------------------------
+
+run_test_grep "arg_validation_log_level_rejected"  1  "Invalid value for --log-level" \
+    "$MAIN_SCRIPT" --log-level FOO env
+run_test_grep "arg_validation_timeout_rejected"    1  "Invalid value for --timeout" \
+    "$MAIN_SCRIPT" --timeout abc env
+# Exit-code propagation: install against a name with no state record must
+# now return non-zero through handle_container_operation -> route_operation
+# -> main. Pre-chunk-4 this returned 0 regardless of the inner failure.
+run_test_exit "install_fake_returns_nonzero"       1 \
+    "$MAIN_SCRIPT" install completely-new-name-that-cannot-possibly-exist
+
+# -----------------------------------------------------------------------------
 # Summary
 # -----------------------------------------------------------------------------
 echo

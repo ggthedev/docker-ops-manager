@@ -627,12 +627,11 @@ generate_all_from_yaml() {
     if [[ $success_count -eq $total_count ]]; then
         log_operation_success "$operation" "" "All $total_count containers generated successfully"
         print_success "All $total_count containers generated successfully"
-    else
-        log_operation_failure "$operation" "" "Generated $success_count out of $total_count containers"
-        print_warning "Generated $success_count out of $total_count containers"
+        return 0
     fi
-    
-    return 0
+    log_operation_failure "$operation" "" "Generated $success_count out of $total_count containers"
+    print_warning "Generated $success_count out of $total_count containers"
+    return 1
 }
 
 # =============================================================================

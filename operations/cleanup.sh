@@ -144,21 +144,24 @@ cleanup_multiple_containers() {
     
     # Summary
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
+    local rc=0
     if [[ $success_count -eq $total_count ]]; then
         trace_exit "cleanup_multiple_containers" "0" "All $total_count containers cleaned up successfully" "$duration"
         log_operation_success "$operation" "" "All $total_count containers cleaned up successfully"
         print_success "All $total_count containers cleaned up successfully"
     else
-        trace_exit "cleanup_multiple_containers" "0" "Cleaned up $success_count out of $total_count containers" "$duration"
+        trace_exit "cleanup_multiple_containers" "1" "Cleaned up $success_count out of $total_count containers" "$duration"
         log_operation_failure "$operation" "" "Cleaned up $success_count out of $total_count containers"
         print_warning "Cleaned up $success_count out of $total_count containers"
+        rc=1
     fi
-    
-    # Force sync state to ensure consistency after multiple container cleanup
+
+    # Always sync state regardless of partial failure (state still needs
+    # to reflect Docker's actual view).
     trace_log "Forcing state sync after cleanup" "DEBUG"
     force_sync_state_after_cleanup
-    
-    return 0
+
+    return $rc
 }
 
 # =============================================================================

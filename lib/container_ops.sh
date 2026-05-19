@@ -392,10 +392,13 @@ stop_container() {
         log_operation_success "$operation" "$container_name" "Container is already stopped"
         return 0
     fi
-    
-    # Execute the docker stop command
-    local command="docker stop $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+
+    # Honour the global $TIMEOUT (set by args parser). Default 10s matches
+    # `docker stop`'s built-in default for back-compat.
+    local stop_timeout="${TIMEOUT:-10}"
+    local command="docker stop -t $stop_timeout $container_name"
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then

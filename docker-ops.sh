@@ -1043,21 +1043,26 @@ handle_container_operation() {
     local operation_module="$2"
     local single_function="$3"
     local multiple_function="$4"
-    
+
     local containers=($(get_target_containers))
-    
+    local rc=0
+
     if [[ ${#containers[@]} -eq 1 ]]; then
         local container_name="${containers[0]}"
         print_section "${operation^} container: $container_name"
-        
+
         source "$SCRIPT_DIR/operations/$operation_module.sh"
         "$single_function" "$container_name"
+        rc=$?
     else
         print_section "${operation^} multiple containers"
-        
+
         source "$SCRIPT_DIR/operations/$operation_module.sh"
         "$multiple_function" "${containers[@]}"
+        rc=$?
     fi
+
+    return $rc
 }
 
 # =============================================================================
@@ -1076,14 +1081,18 @@ handle_container_operation() {
 main() {
     # Parse arguments
     parse_arguments "$@"
-    
+
     # Initialize system
     initialize_system
-    
+
     # Validate operation
     if [[ -n "$OPERATION" ]]; then
         validate_operation
         route_operation
+        # Propagate the operation's exit code so the shell sees it.
+        # Without this, every invocation looked like a success to scripting
+        # callers regardless of what actually happened inside the handlers.
+        exit $?
     else
         # Show help by default when no operation is specified
         print_help

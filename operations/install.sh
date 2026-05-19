@@ -27,15 +27,31 @@ install_container() {
     local start_time=$(date +%s.%3N)
     
     log_operation_start "$operation" "$container_name" "Installing container"
-    
-    # Check if container exists
+
+    # Check if container exists. With --force we proactively remove it and
+    # continue with the normal install flow (effectively `install --force` ==
+    # "reinstall without re-reading the YAML metadata"). Without --force we
+    # bail out the way we always did.
     if container_exists "$container_name"; then
-        local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
-        trace_exit "install_container" "1" "Container already exists" "$duration"
-        log_operation_failure "$operation" "$container_name" "Container already exists"
-        print_error "Container '$container_name' already exists"
-        print_info "Use 'reinstall' to update the container"
-        return 1
+        if [[ "${FORCE:-false}" == "true" ]]; then
+            print_info "Container '$container_name' exists; --force specified, removing first"
+            if ! remove_container "$container_name" "true"; then
+                local duration
+                duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
+                trace_exit "install_container" "1" "Failed to force-remove existing container" "$duration"
+                log_operation_failure "$operation" "$container_name" "Failed to force-remove existing container"
+                print_error "Failed to remove existing container '$container_name'"
+                return 1
+            fi
+        else
+            local duration
+            duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
+            trace_exit "install_container" "1" "Container already exists" "$duration"
+            log_operation_failure "$operation" "$container_name" "Container already exists"
+            print_error "Container '$container_name' already exists"
+            print_info "Use 'reinstall' or pass --force to recreate"
+            return 1
+        fi
     fi
     
     # Get container information from state
@@ -444,14 +460,14 @@ install_multiple_containers() {
         trace_exit "install_multiple_containers" "0" "All $total_count containers installed successfully" "$duration"
         log_operation_success "$operation" "" "All $total_count containers installed successfully"
         print_success "All $total_count containers installed successfully"
-    else
-        trace_exit "install_multiple_containers" "0" "Installed $success_count out of $total_count containers" "$duration"
-        log_operation_failure "$operation" "" "Installed $success_count out of $total_count containers"
-        print_warning "Installed $success_count out of $total_count containers"
+        return 0
     fi
-    
-    return 0
-} 
+    trace_exit "install_multiple_containers" "1" "Installed $success_count out of $total_count containers" "$duration"
+    log_operation_failure "$operation" "" "Installed $success_count out of $total_count containers"
+    print_warning "Installed $success_count out of $total_count containers"
+    return 1
+}
+
 
 # =============================================================================
 # FUNCTION: reinstall_multiple_containers
@@ -503,13 +519,12 @@ reinstall_multiple_containers() {
         trace_exit "reinstall_multiple_containers" "0" "All $total_count containers reinstalled successfully" "$duration"
         log_operation_success "$operation" "" "All $total_count containers reinstalled successfully"
         print_success "All $total_count containers reinstalled successfully"
-    else
-        trace_exit "reinstall_multiple_containers" "0" "Reinstalled $success_count out of $total_count containers" "$duration"
-        log_operation_failure "$operation" "" "Reinstalled $success_count out of $total_count containers"
-        print_warning "Reinstalled $success_count out of $total_count containers"
+        return 0
     fi
-    
-    return 0
+    trace_exit "reinstall_multiple_containers" "1" "Reinstalled $success_count out of $total_count containers" "$duration"
+    log_operation_failure "$operation" "" "Reinstalled $success_count out of $total_count containers"
+    print_warning "Reinstalled $success_count out of $total_count containers"
+    return 1
 }
 
 # =============================================================================
@@ -664,11 +679,10 @@ update_multiple_containers() {
         trace_exit "update_multiple_containers" "0" "All $total_count containers updated successfully" "$duration"
         log_operation_success "$operation" "" "All $total_count containers updated successfully"
         print_success "All $total_count containers updated successfully"
-    else
-        trace_exit "update_multiple_containers" "0" "Updated $success_count out of $total_count containers" "$duration"
-        log_operation_failure "$operation" "" "Updated $success_count out of $total_count containers"
-        print_warning "Updated $success_count out of $total_count containers"
+        return 0
     fi
-    
-    return 0
-} 
+    trace_exit "update_multiple_containers" "1" "Updated $success_count out of $total_count containers" "$duration"
+    log_operation_failure "$operation" "" "Updated $success_count out of $total_count containers"
+    print_warning "Updated $success_count out of $total_count containers"
+    return 1
+}

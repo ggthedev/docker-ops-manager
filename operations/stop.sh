@@ -45,14 +45,27 @@ stop_container_operation() {
         return 0
     fi
     
-    # Stop the container
-    if stop_container "$container_name"; then
+    # Choose the stop strategy based on the global $FORCE flag.
+    #   --force  → docker kill (SIGKILL immediately, then docker rm)
+    #   default → docker stop -t $TIMEOUT (SIGTERM, grace period, SIGKILL)
+    local stop_rc
+    if [[ "${FORCE:-false}" == "true" ]]; then
+        print_info "--force set; using force_stop_container (docker kill)"
+        force_stop_container "$container_name"
+        stop_rc=$?
+    else
+        stop_container "$container_name"
+        stop_rc=$?
+    fi
+
+    if [[ $stop_rc -eq 0 ]]; then
         # Update state with new status
-        local container_id=$(get_container_id "$container_name")
+        local container_id
+        container_id=$(get_container_id "$container_name")
         update_container_status "$container_name" "exited" "$container_id"
-        
+
         print_success "Container '$container_name' stopped successfully"
-        
+
         local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
         trace_exit "stop_container_operation" "0" "Container stopped successfully" "$duration"
         return 0
@@ -115,13 +128,12 @@ stop_multiple_containers() {
         trace_exit "stop_multiple_containers" "0" "All $total_count containers stopped successfully" "$duration"
         log_operation_success "$operation" "" "All $total_count containers stopped successfully"
         print_success "All $total_count containers stopped successfully"
-    else
-        trace_exit "stop_multiple_containers" "0" "Stopped $success_count out of $total_count containers" "$duration"
-        log_operation_failure "$operation" "" "Stopped $success_count out of $total_count containers"
-        print_warning "Stopped $success_count out of $total_count containers"
+        return 0
     fi
-    
-    return 0
+    trace_exit "stop_multiple_containers" "1" "Stopped $success_count out of $total_count containers" "$duration"
+    log_operation_failure "$operation" "" "Stopped $success_count out of $total_count containers"
+    print_warning "Stopped $success_count out of $total_count containers"
+    return 1
 }
 
 # =============================================================================

@@ -120,7 +120,12 @@ parse_arguments() {
                 ;;
             --timeout|-t)
                 if [[ $((i+1)) -lt ${#args[@]} ]]; then
-                    TIMEOUT="${args[$((i+1))]}"
+                    local _t="${args[$((i+1))]}"
+                    if ! [[ "$_t" =~ ^[1-9][0-9]*$ ]]; then
+                        print_error "Invalid value for --timeout: '$_t' (must be a positive integer in seconds)"
+                        exit 1
+                    fi
+                    TIMEOUT="$_t"
                     i=$((i+2))
                 else
                     print_error "Missing value for --timeout option"
@@ -138,7 +143,17 @@ parse_arguments() {
                 ;;
             --log-level|-d)
                 if [[ $((i+1)) -lt ${#args[@]} ]]; then
-                    LOG_LEVEL="${args[$((i+1))]}"
+                    local _lvl="${args[$((i+1))]}"
+                    # Normalise to uppercase, then validate against the allowed set.
+                    _lvl="${_lvl^^}"
+                    case "$_lvl" in
+                        DEBUG|INFO|WARN|ERROR) ;;
+                        *)
+                            print_error "Invalid value for --log-level: '$_lvl' (must be one of DEBUG|INFO|WARN|ERROR, case-insensitive)"
+                            exit 1
+                            ;;
+                    esac
+                    LOG_LEVEL="$_lvl"
                     i=$((i+2))
                 else
                     print_error "Missing value for --log-level option"

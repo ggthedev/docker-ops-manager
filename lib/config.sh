@@ -122,16 +122,41 @@ get_config_value() {
 set_config_value() {
     local key="$1"
     local value="$2"
-    
-    # Create config file if it doesn't exist
+
     if [[ ! -f "$DOCKER_OPS_CONFIG_FILE" ]]; then
         init_config_file
     fi
-    
-    # Use jq to update the JSON file safely
-    # Create temporary file, update it, then move to final location
-    local temp_file=$(mktemp)
-    jq ".$key = $value" "$DOCKER_OPS_CONFIG_FILE" > "$temp_file" && mv "$temp_file" "$DOCKER_OPS_CONFIG_FILE"
+
+    local temp_file
+    temp_file=$(mktemp)
+
+    # Type-detect the value:
+    #   - Numeric (integer or float) → JSON number   (--argjson)
+    #   - "true" / "false" / "null"  → JSON literal  (--argjson)
+    #   - Everything else            → JSON string   (--arg, jq quotes for us)
+    #
+    # Previous implementation interpolated $value raw into the jq filter,
+    # which produced invalid jq for string values (e.g. set_config_value
+    # log_level DEBUG => `jq ".log_level = DEBUG"` which fails) and could
+    # silently corrupt config.json or leave a stale temp file behind.
+    local jq_exit
+    if [[ "$value" =~ ^-?[0-9]+(\.[0-9]+)?$ ]] || \
+       [[ "$value" == "true" || "$value" == "false" || "$value" == "null" ]]; then
+        jq --arg k "$key" --argjson v "$value" '.[$k] = $v' \
+            "$DOCKER_OPS_CONFIG_FILE" > "$temp_file"
+        jq_exit=$?
+    else
+        jq --arg k "$key" --arg v "$value" '.[$k] = $v' \
+            "$DOCKER_OPS_CONFIG_FILE" > "$temp_file"
+        jq_exit=$?
+    fi
+
+    if [[ $jq_exit -eq 0 ]]; then
+        mv "$temp_file" "$DOCKER_OPS_CONFIG_FILE"
+        return 0
+    fi
+    rm -f "$temp_file"
+    return 1
 }
 
 # Validate configuration and system requirements
