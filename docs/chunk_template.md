@@ -2,7 +2,13 @@
 
 > **How to use this file**
 >
-> 1. Copy it: `cp docker-ops-manager/docs/chunk_template.md docker-ops-manager/docs/chunk_<N>_edit.md`.
+> 0. **Before copying, update the plan first.** Open `.cursor/plans/finalize_docker-ops_mvp_*.plan.md` and:
+>    - Mark the previous chunk as `done` in the Progress table.
+>    - Update the lint trajectory line.
+>    - Add any new tactical decisions / deferrals captured late in the previous chunk.
+>    - Bump the current chunk's row to `in progress`.
+>    This keeps the plan as the always-current single source of truth and avoids retroactive cleanup.
+> 1. Copy this file: `cp docker-ops-manager/docs/chunk_template.md docker-ops-manager/docs/chunk_<N>_edit.md`.
 > 2. Replace every `<...>` placeholder.
 > 3. Fill phases **in order** as work progresses — Phase 1 before any code edits, Phase 2 incrementally, Phase 3 after edits, Phase 4 at handoff.
 > 4. Delete this blockquote (the "How to use this file" section) from your copy before sharing.
