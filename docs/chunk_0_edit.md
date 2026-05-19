@@ -1,7 +1,11 @@
 # Chunk 0 — Baseline & Smoke Test Skeleton
 
 **Started:** 2026-05-19 18:53
-**Completed:** _(filled at Phase 4)_
+**Completed:** 2026-05-19 19:32
+
+> This is the first chunk in the docker-ops-manager finalization plan. Its structure
+> is mirrored in [`chunk_template.md`](chunk_template.md) — copy that template when
+> starting any new chunk and populate as you work.
 
 ---
 
@@ -121,6 +125,23 @@ User provisioned shellcheck at `/Users/experimentalist/binaries/shellchck/shellc
 
 Ran shellcheck across the whole codebase to capture a baseline lint snapshot. `tests/smoke.sh` is **CLEAN** (0 warnings). The legacy codebase carries 533 warnings, dominated by one mechanical pattern (SC2155). Captured in detail below in Phase 3 so we have a numeric anchor for any "did chunk N change the lint surface" question later.
 
+### Step 7 — Extract canonical chunk template (19:30)
+
+After user feedback that chunk 0's audit doc should serve as a "single reference" for subsequent chunks, distilled the structure into a reusable template at [`docs/chunk_template.md`](chunk_template.md). The template captures:
+
+- Required structure: Title, Started/Completed, Phase 1 (Problem + Planned actions), Phase 2 (≥1 Step), Phase 3 (Agent-run + User-run tables), Phase 4 (Files touched + Before-moving + Caveats).
+- Optional "Why this scope" subsection in Phase 1 (used in chunk 0 for the smoke-test sizing rationale).
+- Commit-suggestion block as an HTML-comment template inside Phase 2.
+- Iteration appendix template at the bottom for when a chunk needs adjustment after handoff (append `## Iteration <K>`, never mutate Phases 1-4 in place — preserves the audit trail).
+
+Workflow for chunks 1-8: `cp docs/chunk_template.md docs/chunk_<N>_edit.md`, replace placeholders, populate as work progresses.
+
+This step is a small Phase-1-style retrospective enhancement to chunk 0 — done because the cost is trivial and the value compounds across the 8 remaining chunks.
+
+Also fixed two minor structural drifts in this very doc:
+- Top `Completed:` field was still `_(filled at Phase 4)_`; now reflects the real timestamp.
+- User-run tests table was missing the `Time when written` column the plan template specified; added.
+
 ---
 
 ## Phase 3: Testing
@@ -179,11 +200,11 @@ The ~493 SC2155 occurrences are a single mechanical refactor (`local x=$(cmd)` �
 
 ### User-run tests (please execute and report back)
 
-| # | Test                  | Command                                                  | Expected outcome |
-|---|-----------------------|----------------------------------------------------------|------------------|
-| 1 | run smoke as-is       | `bash docker-ops-manager/tests/smoke.sh`                 | All 6 tests should pass against the current `docker-manager.sh`. The 5th test (`env_operation`) will (re-)create `~/.config/docker-ops-manager/` if missing — that's normal. The 6th test (`list_containers`) requires Docker daemon to be reachable. |
-| 2 | inspect summary footer | last lines of output                                     | `Summary: 6 passed, 0 failed, total 6` and `RESULTS:` lines all `PASS …`. Exit code 0. |
-| 3 | env-var override sanity (optional) | `DOCKER_OPS_BIN=/nonexistent bash docker-ops-manager/tests/smoke.sh` | Pre-flight aborts with `ERROR: cannot locate main script` and exit code 2. |
+| # | Test                  | Command                                                  | Expected outcome | Time when written |
+|---|-----------------------|----------------------------------------------------------|------------------|-------------------|
+| 1 | run smoke as-is       | `bash docker-ops-manager/tests/smoke.sh`                 | All 6 tests should pass against the current `docker-manager.sh`. The 5th test (`env_operation`) will (re-)create `~/.config/docker-ops-manager/` if missing — that's normal. The 6th test (`list_containers`) requires Docker daemon to be reachable. | 19:08 |
+| 2 | inspect summary footer | last lines of output                                     | `Summary: 6 passed, 0 failed, total 6` and `RESULTS:` lines all `PASS …`. Exit code 0. | 19:08 |
+| 3 | env-var override sanity (optional) | `DOCKER_OPS_BIN=/nonexistent bash docker-ops-manager/tests/smoke.sh` | Pre-flight aborts with `ERROR: cannot locate main script` and exit code 2. | 19:08 |
 
 If any of tests 1-2 fail, please share the output — that's the **baseline failure mode** we'll need to keep in mind through subsequent chunks. (It's unlikely on chunk 0, since these four operations were not affected by any of the bugs the audit found.)
 
@@ -195,10 +216,11 @@ If any of tests 1-2 fail, please share the output — that's the **baseline fail
 
 ### Files touched
 
-| Path                                                      | Change                       |
-|-----------------------------------------------------------|------------------------------|
-| `docker-ops-manager/docs/chunk_0_edit.md`                 | NEW — this doc               |
-| `docker-ops-manager/tests/smoke.sh`                       | NEW — smoke test skeleton    |
+| Path                                                      | Change                                          |
+|-----------------------------------------------------------|-------------------------------------------------|
+| `docker-ops-manager/docs/chunk_0_edit.md`                 | NEW — this doc (chunk audit trail)              |
+| `docker-ops-manager/docs/chunk_template.md`               | NEW — reusable template for chunks 1-8          |
+| `docker-ops-manager/tests/smoke.sh`                       | NEW — smoke test skeleton (executable, +x)      |
 
 No existing files were modified.
 
@@ -210,7 +232,7 @@ No existing files were modified.
 4. Commit if satisfied. Suggested commit message:
 
    ```
-   test(smoke): add baseline smoke test for chunk progression
+   test(smoke): add baseline smoke test and chunk-doc scaffolding
 
    Adds tests/smoke.sh as the regression gate that every subsequent
    chunk in the finalization plan must keep green. Covers the four
@@ -221,7 +243,9 @@ No existing files were modified.
    (post chunk 1), then docker-manager.sh (chunk 0). Chunk 1 won't
    need to touch this test when it renames the main script.
 
-   Also adds docs/chunk_0_edit.md as the per-chunk audit document.
+   Also adds:
+     - docs/chunk_0_edit.md  — per-chunk audit document for this chunk
+     - docs/chunk_template.md — canonical structure to copy for chunks 1-8
    ```
 
 5. Tell me **`next`** to start chunk 1 (Trap fix + script rename),
