@@ -253,25 +253,25 @@ generate_from_docker_compose() {
     trace_enter "generate_from_docker_compose" "yaml_file=$yaml_file, container_name=$container_name, operation=$operation" "Docker Compose generation"
     
     log_info "$operation" "$container_name" "Generating from docker-compose YAML"
-    
-    # Check if docker-compose is available
-    trace_command "docker-compose --version" "$operation" "$container_name"
-    if ! command_exists docker-compose; then
-        trace_log "docker-compose not found" "ERROR"
-        log_error "$operation" "$container_name" "docker-compose is not installed - Command: docker-compose"
-        print_error "❌ docker-compose is not installed"
-        print_info "💡 Please install docker-compose:"
-        print_info "   - macOS: brew install docker-compose"
-        print_info "   - Ubuntu: sudo apt-get install docker-compose"
-        print_info "   - Or use: pip install docker-compose"
-        print_info "   - Or use Docker Compose V2: docker compose (built into Docker)"
-        
+
+    # Resolve compose binary (v2 plugin, v1 standalone, or env override).
+    trace_command "_compose_bin" "$operation" "$container_name"
+    local compose_bin
+    if ! compose_bin=$(_compose_bin); then
+        trace_log "no compose binary found" "ERROR"
+        log_error "$operation" "$container_name" "No Docker Compose binary available"
+        print_error "❌ No Docker Compose binary available"
+        print_info "💡 Install one of:"
+        print_info "   - Docker Compose V2 (built into Docker Desktop / docker engine >= 20.10)"
+        print_info "   - Standalone v1: brew install docker-compose"
+        print_info "   - Or set DOCKER_OPS_COMPOSE_BIN explicitly"
+
         local end_time=$(date +%s.%N)
         local duration=$(echo "$end_time - $start_time" | bc -l 2>/dev/null || echo "0")
-        trace_exit "generate_from_docker_compose" "1" "docker-compose not installed" "$duration"
+        trace_exit "generate_from_docker_compose" "1" "no compose binary" "$duration"
         return 1
     fi
-    trace_log "docker-compose is available" "INFO"
+    trace_log "compose binary: $compose_bin" "INFO"
     
     # Create a temporary docker-compose file for single service
     trace_log "Creating temporary docker-compose file" "INFO"
@@ -320,16 +320,16 @@ EOF
     fi
     trace_log "Service configuration extracted successfully" "INFO"
     
-    # Run docker-compose command based on --no-start flag
+    # Run compose command based on --no-start flag. $compose_bin may be
+    # "docker compose" (two words) or "docker-compose"; left unquoted on
+    # purpose so the v2 form expands correctly.
     local command=""
     if [[ "$NO_START" == "true" ]]; then
-        # Create container without starting it
-        command="docker-compose -f $temp_compose_file create"
-        trace_log "Using docker-compose create (no-start mode)" "INFO"
+        command="$compose_bin -f $temp_compose_file create"
+        trace_log "Using '$compose_bin create' (no-start mode)" "INFO"
     else
-        # Create and start container
-        command="docker-compose -f $temp_compose_file up -d"
-        trace_log "Using docker-compose up -d (start mode)" "INFO"
+        command="$compose_bin -f $temp_compose_file up -d"
+        trace_log "Using '$compose_bin up -d' (start mode)" "INFO"
     fi
     
     trace_command "$command" "$operation" "$container_name"

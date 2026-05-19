@@ -48,6 +48,10 @@ parse_arguments() {
                 OPERATION="install"
                 i=$((i+1))
                 ;;
+            --reinstall)
+                OPERATION="reinstall"
+                i=$((i+1))
+                ;;
             --update|--refresh|-U)
                 OPERATION="update"
                 i=$((i+1))
@@ -205,7 +209,7 @@ parse_arguments() {
 # =============================================================================
 validate_operation() {
     local valid_operations=(
-        "generate" "install" "update" "refresh" "start" "run" "up" "stop" "down" "restart"
+        "generate" "install" "reinstall" "update" "refresh" "start" "run" "up" "stop" "down" "restart"
         "clean" "delete" "remove" "nuke" "status" "state" "logs" "list" "config" "env" "help"
     )
     

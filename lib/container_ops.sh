@@ -3,6 +3,43 @@
 # Container Operations Module
 # Handles Docker command execution, container validation, error handling, and status checking
 
+# =============================================================================
+# FUNCTION: _compose_bin
+# =============================================================================
+# Purpose: Resolve which Docker Compose invocation to use.
+#          Resolution order:
+#            1. $DOCKER_OPS_COMPOSE_BIN  (explicit user override)
+#            2. `docker compose`         (v2 plugin — ships with Docker Desktop)
+#            3. `docker-compose`         (v1 standalone — legacy)
+#          Returns the binary/command string on stdout; returns 1 if none found.
+# Inputs:  None (consults $DOCKER_OPS_COMPOSE_BIN and probes installed binaries)
+# Outputs: The resolved compose command on stdout. May be `docker compose`
+#          (two words) or `docker-compose` (single token).
+# Return:  0 if a compose binary is available, 1 otherwise.
+# Usage:
+#   compose_bin=$(_compose_bin) || { echo "compose missing"; exit 1; }
+#   "$compose_bin" -f my.yml up -d        # NOTE: do not quote the result —
+#                                         #       v2 returns two words intentionally
+# Example:
+#   $ DOCKER_OPS_COMPOSE_BIN="docker compose --compatibility" _compose_bin
+#   docker compose --compatibility
+# =============================================================================
+_compose_bin() {
+    if [[ -n "${DOCKER_OPS_COMPOSE_BIN:-}" ]]; then
+        printf '%s' "$DOCKER_OPS_COMPOSE_BIN"
+        return 0
+    fi
+    if docker compose version >/dev/null 2>&1; then
+        printf 'docker compose'
+        return 0
+    fi
+    if command -v docker-compose >/dev/null 2>&1; then
+        printf 'docker-compose'
+        return 0
+    fi
+    return 1
+}
+
 # Check if container exists
 # Verifies whether a container with the specified name exists in Docker.
 # Uses docker ps -a to check all containers (running and stopped).

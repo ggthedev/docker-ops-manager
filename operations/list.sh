@@ -180,9 +180,24 @@ list_projects() {
     log_operation_start "$operation" "" "Listing Docker Compose projects with format: $format"
     
     print_header "Docker Compose Projects"
-    
-    local docker_cmd="docker compose ls"
-    
+
+    # Resolve compose binary. `compose ls` is a v2-only subcommand, so if the
+    # only available binary is v1 (docker-compose) we skip the listing with a
+    # clear warning rather than printing an inscrutable "unknown command" error.
+    local compose_bin
+    if ! compose_bin=$(_compose_bin); then
+        print_warning "No Docker Compose binary available; skipping project list."
+        log_operation_success "$operation" "" "Projects listed: skipped (no compose binary)"
+        return 0
+    fi
+    if [[ "$compose_bin" == "docker-compose" ]]; then
+        print_warning "Docker Compose v1 detected; 'compose ls' requires v2. Skipping project list."
+        log_operation_success "$operation" "" "Projects listed: skipped (v1 only)"
+        return 0
+    fi
+
+    local docker_cmd="$compose_bin ls"
+
     # Apply format (docker compose ls only supports table and json)
     case "$format" in
         "table")
@@ -200,8 +215,9 @@ list_projects() {
             docker_cmd="$docker_cmd --format table"
             ;;
     esac
-    
-    # Execute command
+
+    # Execute command. $docker_cmd may contain multi-word commands like
+    # "docker compose ls --format table", so eval is the natural fit here.
     local output=$(eval $docker_cmd 2>/dev/null)
     local exit_code=$?
     

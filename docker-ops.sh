@@ -120,8 +120,14 @@ initialize_system() {
 # =============================================================================
 route_operation() {
     case "$OPERATION" in
-        "generate"|"install")
+        "generate")
             handle_generate
+            ;;
+        "install")
+            handle_install
+            ;;
+        "reinstall")
+            handle_reinstall
             ;;
         "update"|"refresh")
             handle_update

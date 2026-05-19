@@ -383,15 +383,22 @@ EOF
 # Example: get_container_operation_record "my-container"
 get_container_operation_record() {
     local container_name="$1"
-    
+
     # Check if state file path is configured
     if [[ -z "${DOCKER_OPS_STATE_FILE:-}" ]]; then
         return 0
     fi
-    
-    # Extract the operation record for the specific container
+
+    # Extract the operation record for the specific container.
+    #
+    # The `// empty` is critical: without it, jq -r emits the literal string
+    # "null" when the key is missing, which then defeats every caller that
+    # does `[[ -z "$operation_record" ]]` to detect "no record". With // empty
+    # jq produces no output for missing keys, so callers' empty-string checks
+    # work as documented.
     if [[ -f "$DOCKER_OPS_STATE_FILE" ]]; then
-        jq -r ".state.operations[\"$container_name\"]" "$DOCKER_OPS_STATE_FILE" 2>/dev/null
+        jq -r ".state.operations[\"$container_name\"] // empty" \
+            "$DOCKER_OPS_STATE_FILE" 2>/dev/null
     fi
 }
 
