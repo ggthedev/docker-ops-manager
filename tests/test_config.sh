@@ -103,7 +103,7 @@ validate_test_environment() {
     fi
     
     # Check if main script exists
-    local main_script="$PROJECT_ROOT/docker_ops_manager.sh"
+    local main_script="$PROJECT_ROOT/docker-ops.sh"
     if [[ ! -f "$main_script" ]]; then
         errors+=("Main script not found: $main_script")
     fi

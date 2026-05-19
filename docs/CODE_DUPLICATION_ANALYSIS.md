@@ -13,7 +13,7 @@ This document provides a comprehensive analysis of code duplication within the D
 ## 🔍 Analysis Methodology
 
 ### Scope
-- **Main Script**: `docker-manager.sh` (1,242 lines)
+- **Main Script**: `docker-ops.sh` (1,242 lines)
 - **Library Modules**: All files in `lib/` directory
 - **Operation Modules**: All files in `operations/` directory
 - **Test Files**: All files in `tests/` directory
@@ -30,7 +30,7 @@ This document provides a comprehensive analysis of code duplication within the D
 
 ### 1. Docker Run Command Building (HIGH PRIORITY)
 
-#### **Location**: `docker-manager.sh` (Lines 502-540, 602-640, 725-756)
+#### **Location**: `docker-ops.sh` (Lines 502-540, 602-640, 725-756)
 
 #### **Duplicated Code**:
 ```bash
@@ -110,7 +110,7 @@ build_docker_run_command() {
 
 ### 2. Docker Build Command Duplication (HIGH PRIORITY)
 
-#### **Location**: `docker-manager.sh` (Lines 592, 686)
+#### **Location**: `docker-ops.sh` (Lines 592, 686)
 
 #### **Duplicated Code**:
 ```bash
@@ -151,7 +151,7 @@ build_docker_image() {
 
 ### 3. Container Operation Handler Pattern (MEDIUM PRIORITY)
 
-#### **Location**: `docker-manager.sh` (Lines 776-995)
+#### **Location**: `docker-ops.sh` (Lines 776-995)
 
 #### **Duplicated Pattern**:
 ```bash
@@ -182,7 +182,7 @@ handle_operation() {
 
 #### **Recommended Solution**:
 ```bash
-# New generic handler in docker-manager.sh
+# New generic handler in docker-ops.sh
 handle_container_operation() {
     local operation="$1"
     local operation_module="$2"
@@ -493,7 +493,7 @@ process_multiple_containers() {
 - **Testing**: Integration tests with Docker
 
 #### 1.3 Generic Operation Handler
-- **File**: `docker-manager.sh`
+- **File**: `docker-ops.sh`
 - **Function**: `handle_container_operation()`
 - **Effort**: 6 hours
 - **Testing**: All operation types

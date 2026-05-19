@@ -26,7 +26,7 @@ The Docker Ops Manager follows a modular design pattern with the following struc
 
 ```
 docker-ops-manager/
-├── docker_mgr.sh          # Main entry point
+├── docker-ops.sh          # Main entry point
 ├── lib/                           # Core library modules
 │   ├── config.sh                  # Configuration management
 │   ├── logging.sh                 # Logging system
@@ -53,7 +53,7 @@ docker-ops-manager/
 1. Clone or download the project
 2. Make the main script executable:
    ```bash
-   chmod +x docker_mgr.sh
+   chmod +x docker-ops.sh
    ```
 3. Ensure you have the required dependencies:
    - Docker
@@ -65,29 +65,29 @@ docker-ops-manager/
 ### Basic Syntax
 
 ```bash
-./docker_mgr.sh [OPERATION] [OPTIONS] [CONTAINER_NAME] [CONTAINER2...]
+./docker-ops.sh [OPERATION] [OPTIONS] [CONTAINER_NAME] [CONTAINER2...]
 ```
 
 ### Operations
 
 | Operation | Description | Example |
 |-----------|-------------|---------|
-| `generate <yaml_file> [yaml_file2...] [container_name]` | Generate containers from YAML | `./docker_mgr.sh generate docker-compose.yml my-app` |
-| `install [container_name] [container2...]` | Install/update containers | `./docker_mgr.sh install my-app` |
-| `reinstall [container_name] [container2...]` | Reinstall containers | `./docker_mgr.sh reinstall my-app` |
-| `start\|run [container_name] [container2...]` | Start containers | `./docker_mgr.sh start my-app` |
-| `stop [container_name] [container2...]` | Stop containers | `./docker_mgr.sh stop my-app` |
-| `restart [container_name] [container2...]` | Restart containers | `./docker_mgr.sh restart my-app` |
-| `cleanup [container_name] [container2...] [--all]` | Remove specific containers or all state-managed containers | `./docker_mgr.sh cleanup --all` |
-| `cleanup all` | Remove ALL containers, images, volumes, networks (DANGER) | `./docker_mgr.sh cleanup all` |
-| `nuke` | Interactive nuke with confirmation prompt | `./docker_mgr.sh nuke` |
-| `status [container_name] [container2...]` | Show container status | `./docker_mgr.sh status my-app` |
-| `logs [container_name] [container2...]` | Show container logs | `./docker_mgr.sh logs my-app` |
-| `list [resource_type]` | List Docker resources | `./docker_mgr.sh list containers` |
-| `config` | Show configuration | `./docker_mgr.sh config` |
-| `state` | Show state summary | `./docker_mgr.sh state` |
-| `env` | Show environment variables and directory locations | `./docker_mgr.sh env` |
-| `help` | Show help | `./docker_mgr.sh help` |
+| `generate <yaml_file> [yaml_file2...] [container_name]` | Generate containers from YAML | `./docker-ops.sh generate docker-compose.yml my-app` |
+| `install [container_name] [container2...]` | Install/update containers | `./docker-ops.sh install my-app` |
+| `reinstall [container_name] [container2...]` | Reinstall containers | `./docker-ops.sh reinstall my-app` |
+| `start\|run [container_name] [container2...]` | Start containers | `./docker-ops.sh start my-app` |
+| `stop [container_name] [container2...]` | Stop containers | `./docker-ops.sh stop my-app` |
+| `restart [container_name] [container2...]` | Restart containers | `./docker-ops.sh restart my-app` |
+| `cleanup [container_name] [container2...] [--all]` | Remove specific containers or all state-managed containers | `./docker-ops.sh cleanup --all` |
+| `cleanup all` | Remove ALL containers, images, volumes, networks (DANGER) | `./docker-ops.sh cleanup all` |
+| `nuke` | Interactive nuke with confirmation prompt | `./docker-ops.sh nuke` |
+| `status [container_name] [container2...]` | Show container status | `./docker-ops.sh status my-app` |
+| `logs [container_name] [container2...]` | Show container logs | `./docker-ops.sh logs my-app` |
+| `list [resource_type]` | List Docker resources | `./docker-ops.sh list containers` |
+| `config` | Show configuration | `./docker-ops.sh config` |
+| `state` | Show state summary | `./docker-ops.sh state` |
+| `env` | Show environment variables and directory locations | `./docker-ops.sh env` |
+| `help` | Show help | `./docker-ops.sh help` |
 
 ### Options
 
@@ -104,123 +104,123 @@ docker-ops-manager/
 #### Generate containers from YAML
 ```bash
 # Generate from single YAML file
-./docker_mgr.sh generate docker-compose.yml
+./docker-ops.sh generate docker-compose.yml
 
 # Generate from multiple YAML files
-./docker_mgr.sh generate app1.yml app2.yml app3.yml
+./docker-ops.sh generate app1.yml app2.yml app3.yml
 
 # Generate specific container from YAML
-./docker_mgr.sh generate docker-compose.yml web-server
+./docker-ops.sh generate docker-compose.yml web-server
 
 # Generate with custom options
-./docker_mgr.sh generate docker-compose.yml --force --timeout 300
+./docker-ops.sh generate docker-compose.yml --force --timeout 300
 ```
 
 #### Multi-container operations
 ```bash
 # Start multiple containers
-./docker_mgr.sh start nginx-app web-app db-app
+./docker-ops.sh start nginx-app web-app db-app
 
 # Stop multiple containers
-./docker_mgr.sh stop nginx-app web-app
+./docker-ops.sh stop nginx-app web-app
 
 # Install multiple containers
-./docker_mgr.sh install nginx-app web-app db-app
+./docker-ops.sh install nginx-app web-app db-app
 
 # Show status of multiple containers
-./docker_mgr.sh status nginx-app web-app db-app
+./docker-ops.sh status nginx-app web-app db-app
 
 # Show logs of multiple containers
-./docker_mgr.sh logs nginx-app web-app
+./docker-ops.sh logs nginx-app web-app
 ```
 
 #### Start/Stop containers
 ```bash
 # Start last container
-./docker_mgr.sh start
+./docker-ops.sh start
 
 # Start specific container
-./docker_mgr.sh start my-app
+./docker-ops.sh start my-app
 
 # Stop container
-./docker_mgr.sh stop my-app
+./docker-ops.sh stop my-app
 
 # Restart container
-./docker_mgr.sh restart my-app
+./docker-ops.sh restart my-app
 ```
 
 #### Container management
 ```bash
 # Install container
-./docker_mgr.sh install my-app
+./docker-ops.sh install my-app
 
 # Reinstall container
-./docker_mgr.sh reinstall my-app
+./docker-ops.sh reinstall my-app
 
 # Show container status
-./docker_mgr.sh status my-app
+./docker-ops.sh status my-app
 
 # Show container logs
-./docker_mgr.sh logs my-app
+./docker-ops.sh logs my-app
 ```
 
 #### Enhanced cleanup operations
 ```bash
 # Cleanup specific container
-./docker_mgr.sh cleanup my-app
+./docker-ops.sh cleanup my-app
 
 # Cleanup multiple containers
-./docker_mgr.sh cleanup nginx-app web-app db-app
+./docker-ops.sh cleanup nginx-app web-app db-app
 
 # Cleanup all state-managed containers only
-./docker_mgr.sh cleanup --all
+./docker-ops.sh cleanup --all
 
 # Cleanup ALL containers, images, volumes, networks (DANGER)
-./docker_mgr.sh cleanup all
+./docker-ops.sh cleanup all
 
 # Interactive nuke with confirmation prompt
-./docker_mgr.sh nuke
+./docker-ops.sh nuke
 
 # Force nuke without confirmation
-./docker_mgr.sh nuke --force
+./docker-ops.sh nuke --force
 ```
 
 #### Resource listing
 ```bash
 # List all resources
-./docker_mgr.sh list
+./docker-ops.sh list
 
 # List specific resource types
-./docker_mgr.sh list containers
-./docker_mgr.sh list images
-./docker_mgr.sh list projects
-./docker_mgr.sh list volumes
-./docker_mgr.sh list networks
+./docker-ops.sh list containers
+./docker-ops.sh list images
+./docker-ops.sh list projects
+./docker-ops.sh list volumes
+./docker-ops.sh list networks
 
 # List with different formats
-./docker_mgr.sh list containers --format json
-./docker_mgr.sh list images --format custom
+./docker-ops.sh list containers --format json
+./docker-ops.sh list images --format custom
 ```
 
 #### Information and debugging
 ```bash
 # List all managed containers
-./docker_mgr.sh list
+./docker-ops.sh list
 
 # Show configuration
-./docker_mgr.sh config
+./docker-ops.sh config
 
 # Show state information
-./docker_mgr.sh state
+./docker-ops.sh state
 
 # Show environment information
-./docker_mgr.sh env
+./docker-ops.sh env
 
 # Show help
-./docker_mgr.sh help
+./docker-ops.sh help
 
 # Enable tracing for debugging
-./docker_mgr.sh --trace start my-app
+./docker-ops.sh --trace start my-app
 ```
 
 ## Configuration
@@ -305,7 +305,7 @@ Logs are stored in `~/.config/docker-ops-manager/logs/` with the following forma
 Enable detailed method tracing for debugging complex operations:
 
 ```bash
-./docker_mgr.sh --trace start my-app
+./docker-ops.sh --trace start my-app
 ```
 
 Tracing provides detailed information about function calls, parameters, and execution flow.
@@ -412,7 +412,7 @@ The `env` command provides comprehensive information about the Docker Ops Manage
 
 ### Example output:
 ```bash
-./docker_mgr.sh env
+./docker-ops.sh env
 ```
 
 This command is useful for:
@@ -465,7 +465,7 @@ The modular design makes it easy to extend the Docker Ops Manager:
 Enable debug logging to troubleshoot issues:
 
 ```bash
-./docker_mgr.sh --log-level DEBUG [operation]
+./docker-ops.sh --log-level DEBUG [operation]
 ```
 
 ### Tracing Mode
@@ -473,7 +473,7 @@ Enable debug logging to troubleshoot issues:
 Enable detailed method tracing for complex debugging:
 
 ```bash
-./docker_mgr.sh --trace [operation]
+./docker-ops.sh --trace [operation]
 ```
 
 ### State Recovery

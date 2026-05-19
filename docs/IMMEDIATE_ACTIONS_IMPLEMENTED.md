@@ -46,7 +46,7 @@ build_docker_image() {
 ### 3. **Container Operation Handler Duplication** ✅ **FIXED**
 - **Issue**: 15 lines of container operation routing logic duplicated 4 times
 - **Location**: `handle_update`, `handle_install`, `handle_reinstall`, `handle_start`, `handle_stop`
-- **Solution**: Created `handle_container_operation()` function in `docker-manager.sh`
+- **Solution**: Created `handle_container_operation()` function in `docker-ops.sh`
 - **Impact**: Eliminated 60 lines of duplicated code
 
 #### **New Function Details**
@@ -64,9 +64,9 @@ handle_container_operation() {
 
 | **Issue Type** | **Lines Before** | **Lines After** | **Reduction** | **Files Modified** |
 |----------------|------------------|-----------------|---------------|-------------------|
-| Docker Run Commands | 120 | 40 | 80 lines | `docker-manager.sh` |
-| Docker Build Commands | 6 | 3 | 3 lines | `docker-manager.sh` |
-| Operation Handlers | 60 | 15 | 45 lines | `docker-manager.sh` |
+| Docker Run Commands | 120 | 40 | 80 lines | `docker-ops.sh` |
+| Docker Build Commands | 6 | 3 | 3 lines | `docker-ops.sh` |
+| Operation Handlers | 60 | 15 | 45 lines | `docker-ops.sh` |
 | **TOTAL** | **186** | **58** | **128 lines** | **2 files** |
 
 **Overall Code Reduction: 68.8%** 🎉
@@ -81,7 +81,7 @@ handle_container_operation() {
 - **`build_docker_run_command()`**: Lines 982-1050 (69 lines)
 - **`build_docker_image()`**: Lines 1052-1120 (69 lines)
 
-#### 2. **`docker-manager.sh`** (Added 1 new function, updated 5 existing)
+#### 2. **`docker-ops.sh`** (Added 1 new function, updated 5 existing)
 - **`handle_container_operation()`**: Lines 1150-1170 (21 lines)
 - **Updated functions**:
   - `handle_update()`: Reduced from 15 to 1 line

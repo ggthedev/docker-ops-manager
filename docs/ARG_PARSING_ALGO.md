@@ -291,7 +291,7 @@ exit 1
 #### Invalid Arguments
 ```bash
 print_error "Too many arguments for help command"
-print_info "Use './docker_mgr.sh help [COMMAND]'"
+print_info "Use './docker-ops.sh help [COMMAND]'"
 exit 1
 ```
 
@@ -341,7 +341,7 @@ print_help() {
 print_command_help() {
     case "$command" in
         new-operation|N)
-            echo "Usage: ./docker_mgr.sh new-operation [options] [ARGUMENTS]"
+            echo "Usage: ./docker-ops.sh new-operation [options] [ARGUMENTS]"
             # ... detailed help
             ;;
     esac
@@ -412,25 +412,25 @@ print_command_help() {
 
 #### Simple Operations
 ```bash
-./docker_mgr.sh start                    # Start last container
-./docker_mgr.sh -r my-container          # Start specific container
-./docker_mgr.sh --stop nginx-app         # Stop specific container
-./docker_mgr.sh -s                       # Stop last container
+./docker-ops.sh start                    # Start last container
+./docker-ops.sh -r my-container          # Start specific container
+./docker-ops.sh --stop nginx-app         # Stop specific container
+./docker-ops.sh -s                       # Stop last container
 ```
 
 #### Operations with Arguments
 ```bash
-./docker_mgr.sh generate docker-compose.yml
-./docker_mgr.sh -g app.yml my-app
-./docker_mgr.sh install nginx-app web-app
-./docker_mgr.sh -i my-container
+./docker-ops.sh generate docker-compose.yml
+./docker-ops.sh -g app.yml my-app
+./docker-ops.sh install nginx-app web-app
+./docker-ops.sh -i my-container
 ```
 
 #### Mixed Options
 ```bash
-./docker_mgr.sh -g -f docker-compose.yml
-./docker_mgr.sh --start --force my-container
-./docker_mgr.sh -r -t 30 -d DEBUG nginx-app
+./docker-ops.sh -g -f docker-compose.yml
+./docker-ops.sh --start --force my-container
+./docker-ops.sh -r -t 30 -d DEBUG nginx-app
 ```
 
 ### 2. Complex Usage Patterns
@@ -438,41 +438,41 @@ print_command_help() {
 #### Multiple Operations
 ```bash
 # Not supported - only one operation per command
-./docker_mgr.sh start stop  # Error: multiple operations
+./docker-ops.sh start stop  # Error: multiple operations
 ```
 
 #### Option Combinations
 ```bash
-./docker_mgr.sh -g -y docker-compose.yml -f -t 60
-./docker_mgr.sh --generate --yaml app.yml --force --timeout 60
+./docker-ops.sh -g -y docker-compose.yml -f -t 60
+./docker-ops.sh --generate --yaml app.yml --force --timeout 60
 ```
 
 #### Positional Argument Handling
 ```bash
-./docker_mgr.sh generate file1.yml file2.yml file3.yml
-./docker_mgr.sh install container1 container2 container3
-./docker_mgr.sh list containers
-./docker_mgr.sh list images
+./docker-ops.sh generate file1.yml file2.yml file3.yml
+./docker-ops.sh install container1 container2 container3
+./docker-ops.sh list containers
+./docker-ops.sh list images
 ```
 
 ### 3. Error Scenarios
 
 #### Invalid Options
 ```bash
-./docker_mgr.sh -x                    # Error: unknown short option
-./docker_mgr.sh --invalid-option      # Error: unknown long option
+./docker-ops.sh -x                    # Error: unknown short option
+./docker-ops.sh --invalid-option      # Error: unknown long option
 ```
 
 #### Missing Values
 ```bash
-./docker_mgr.sh -t                    # Error: missing timeout value
-./docker_mgr.sh --yaml                # Error: missing YAML file
+./docker-ops.sh -t                    # Error: missing timeout value
+./docker-ops.sh --yaml                # Error: missing YAML file
 ```
 
 #### Invalid Arguments
 ```bash
-./docker_mgr.sh help command1 command2  # Error: too many arguments
-./docker_mgr.sh generate               # Error: missing YAML file
+./docker-ops.sh help command1 command2  # Error: too many arguments
+./docker-ops.sh generate               # Error: missing YAML file
 ```
 
 ## Troubleshooting

@@ -42,7 +42,7 @@ services:
 ## CLI Example (Override Timeout)
 
 ```sh
-./docker_ops_manager.sh generate --timeout 120 examples/simple-app.yml db
+./docker-ops.sh generate --timeout 120 examples/simple-app.yml db
 ```
 
 ---
@@ -51,7 +51,7 @@ services:
 
 ```sh
 export DOCKER_OPS_READINESS_TIMEOUT=120
-./docker_ops_manager.sh generate examples/simple-app.yml db
+./docker-ops.sh generate examples/simple-app.yml db
 ```
 
 ---

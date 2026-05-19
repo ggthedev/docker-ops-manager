@@ -141,9 +141,9 @@ The fixes are automatically applied when using the Docker Ops Manager. No additi
 ./test-state-cleanup-fix.sh
 
 # Or manually test the workflow
-./docker_ops_manager.sh generate --yaml ./examples/nginx-app.yml
-./docker_ops_manager.sh cleanup --all
-./docker_ops_manager.sh generate --yaml ./examples/nginx-app.yml --force
+./docker-ops.sh generate --yaml ./examples/nginx-app.yml
+./docker-ops.sh cleanup --all
+./docker-ops.sh generate --yaml ./examples/nginx-app.yml --force
 ```
 
 ### Verification Commands

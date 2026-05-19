@@ -175,7 +175,7 @@ parse_arguments() {
                         CONTAINER_NAMES+=("$arg")
                     else
                         print_error "Too many arguments for help command"
-                        print_info "Use './docker_mgr.sh help [COMMAND]'"
+                        print_info "Use './docker-ops.sh help [COMMAND]'"
                         exit 1
                     fi
                 elif [[ "$OPERATION" == "generate" ]]; then
@@ -268,7 +268,7 @@ get_target_container() {
 # Usage: Called when --help is specified or operation is "help"
 # =============================================================================
 print_help() {
-    echo "Usage: ./docker_mgr.sh [COMMAND] [OPTIONS] [ARGUMENTS]"
+    echo "Usage: ./docker-ops.sh [COMMAND] [OPTIONS] [ARGUMENTS]"
     echo
     echo "Commands:"
     echo "  generate|install  -g, (generates the image, generates container, but does not start it)"
@@ -293,8 +293,8 @@ print_help() {
     echo "  --log-level, -d   (sets log level: DEBUG, INFO, WARN, ERROR)"
     echo "  --trace, -T       (enables detailed method tracing)"
     echo
-    echo "For help on a command: ./docker_mgr.sh help [COMMAND]"
-    echo "For examples: ./docker_mgr.sh help examples"
+    echo "For help on a command: ./docker-ops.sh help [COMMAND]"
+    echo "For examples: ./docker-ops.sh help examples"
     echo "For more information: visit https://github.com/ggthedev/docker-ops-manager"
 }
 
@@ -328,7 +328,7 @@ print_command_help() {
     
     case "$command" in
         generate|g)
-            echo "Usage: ./docker_mgr.sh generate [options] [YAML_FILE] [CONTAINER_NAME]"
+            echo "Usage: ./docker-ops.sh generate [options] [YAML_FILE] [CONTAINER_NAME]"
             echo
             echo "Generate containers from YAML files or existing Docker images."
             echo "When no arguments provided, shows interactive menu for configuration."
@@ -349,24 +349,24 @@ print_command_help() {
             echo
             echo "Examples:"
             echo "  # Interactive menu (no arguments)"
-            echo "  ./docker_mgr.sh generate"
-            echo "  ./docker_mgr.sh -g"
+            echo "  ./docker-ops.sh generate"
+            echo "  ./docker-ops.sh -g"
             echo
             echo "  # Generate from YAML file"
-            echo "  ./docker_mgr.sh generate docker-compose.yml"
-            echo "  ./docker_mgr.sh -g docker-compose.yml"
-            echo "  ./docker_mgr.sh generate app.yml my-app"
+            echo "  ./docker-ops.sh generate docker-compose.yml"
+            echo "  ./docker-ops.sh -g docker-compose.yml"
+            echo "  ./docker-ops.sh generate app.yml my-app"
             echo
             echo "  # Generate from existing image"
-            echo "  ./docker_mgr.sh generate --image nginx:latest"
-            echo "  ./docker_mgr.sh generate --image nginx:latest --container-name my-nginx"
+            echo "  ./docker-ops.sh generate --image nginx:latest"
+            echo "  ./docker-ops.sh generate --image nginx:latest --container-name my-nginx"
             echo
             echo "  # Advanced options"
-            echo "  ./docker_mgr.sh generate docker-compose.yml --no-start"
-            echo "  ./docker_mgr.sh generate --image nginx:latest --no-start"
+            echo "  ./docker-ops.sh generate docker-compose.yml --no-start"
+            echo "  ./docker-ops.sh generate --image nginx:latest --no-start"
             ;;
         install|i)
-            echo "Usage: ./docker_mgr.sh install [options] [CONTAINER_NAME...]"
+            echo "Usage: ./docker-ops.sh install [options] [CONTAINER_NAME...]"
             echo
             echo "Install containers from their stored YAML configuration."
             echo
@@ -381,13 +381,13 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh install my-container"
-            echo "  ./docker_mgr.sh -i my-container"
-            echo "  ./docker_mgr.sh install nginx-app web-app"
-            echo "  ./docker_mgr.sh install my-container --no-start"
+            echo "  ./docker-ops.sh install my-container"
+            echo "  ./docker-ops.sh -i my-container"
+            echo "  ./docker-ops.sh install nginx-app web-app"
+            echo "  ./docker-ops.sh install my-container --no-start"
             ;;
         update|refresh|U)
-            echo "Usage: ./docker_mgr.sh update [options] [CONTAINER_NAME...]"
+            echo "Usage: ./docker-ops.sh update [options] [CONTAINER_NAME...]"
             echo
             echo "Update/refresh containers. Stops if needed, deletes container/image, regenerates image/container."
             echo
@@ -401,12 +401,12 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh update my-container"
-            echo "  ./docker_mgr.sh -U my-container"
-            echo "  ./docker_mgr.sh update nginx-app web-app"
+            echo "  ./docker-ops.sh update my-container"
+            echo "  ./docker-ops.sh -U my-container"
+            echo "  ./docker-ops.sh update nginx-app web-app"
             ;;
         start|run|up|r)
-            echo "Usage: ./docker_mgr.sh start [options] [CONTAINER_NAME...]"
+            echo "Usage: ./docker-ops.sh start [options] [CONTAINER_NAME...]"
             echo
             echo "Start containers. Image must be generated and container must exist."
             echo
@@ -420,12 +420,12 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh start"
-            echo "  ./docker_mgr.sh -r my-container"
-            echo "  ./docker_mgr.sh start nginx-app web-app"
+            echo "  ./docker-ops.sh start"
+            echo "  ./docker-ops.sh -r my-container"
+            echo "  ./docker-ops.sh start nginx-app web-app"
             ;;
         restart|R)
-            echo "Usage: ./docker_mgr.sh restart [options] [CONTAINER_NAME...]"
+            echo "Usage: ./docker-ops.sh restart [options] [CONTAINER_NAME...]"
             echo
             echo "Restart containers. Stops running container and starts it again."
             echo
@@ -439,12 +439,12 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh restart my-container"
-            echo "  ./docker_mgr.sh -R my-container"
-            echo "  ./docker_mgr.sh restart nginx-app web-app"
+            echo "  ./docker-ops.sh restart my-container"
+            echo "  ./docker-ops.sh -R my-container"
+            echo "  ./docker-ops.sh restart nginx-app web-app"
             ;;
         stop|down|s)
-            echo "Usage: ./docker_mgr.sh stop [options] [CONTAINER_NAME...]"
+            echo "Usage: ./docker-ops.sh stop [options] [CONTAINER_NAME...]"
             echo
             echo "Stop containers."
             echo
@@ -457,12 +457,12 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh stop"
-            echo "  ./docker_mgr.sh -s my-container"
-            echo "  ./docker_mgr.sh stop nginx-app web-app"
+            echo "  ./docker-ops.sh stop"
+            echo "  ./docker-ops.sh -s my-container"
+            echo "  ./docker-ops.sh stop nginx-app web-app"
             ;;
         state|status|S)
-            echo "Usage: ./docker_mgr.sh status [options] [CONTAINER_NAME...]"
+            echo "Usage: ./docker-ops.sh status [options] [CONTAINER_NAME...]"
             echo
             echo "Show container status."
             echo
@@ -475,12 +475,12 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh status"
-            echo "  ./docker_mgr.sh -S"
-            echo "  ./docker_mgr.sh status nginx-app web-app"
+            echo "  ./docker-ops.sh status"
+            echo "  ./docker-ops.sh -S"
+            echo "  ./docker-ops.sh status nginx-app web-app"
             ;;
         clean|delete|remove|c)
-            echo "Usage: ./docker_mgr.sh clean [options] [CONTAINER_NAME...] [--all]"
+            echo "Usage: ./docker-ops.sh clean [options] [CONTAINER_NAME...] [--all]"
             echo
             echo "Remove containers and images."
             echo
@@ -495,14 +495,14 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh clean nginx-app"
-            echo "  ./docker_mgr.sh -c nginx-app"
-            echo "  ./docker_mgr.sh clean nginx-app web-app db-app"
-            echo "  ./docker_mgr.sh clean --all"
-            echo "  ./docker_mgr.sh clean all"
+            echo "  ./docker-ops.sh clean nginx-app"
+            echo "  ./docker-ops.sh -c nginx-app"
+            echo "  ./docker-ops.sh clean nginx-app web-app db-app"
+            echo "  ./docker-ops.sh clean --all"
+            echo "  ./docker-ops.sh clean all"
             ;;
         list|l)
-            echo "Usage: ./docker_mgr.sh list [RESOURCE_TYPE]"
+            echo "Usage: ./docker-ops.sh list [RESOURCE_TYPE]"
             echo
             echo "List Docker resources. Shows containers by default if no resource type specified."
             echo
@@ -511,15 +511,15 @@ print_command_help() {
             echo "                   Use 'running' or 'lr' for running containers only"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh list"
-            echo "  ./docker_mgr.sh -l"
-            echo "  ./docker_mgr.sh list containers"
-            echo "  ./docker_mgr.sh list running"
-            echo "  ./docker_mgr.sh -l running"
-            echo "  ./docker_mgr.sh list images"
+            echo "  ./docker-ops.sh list"
+            echo "  ./docker-ops.sh -l"
+            echo "  ./docker-ops.sh list containers"
+            echo "  ./docker-ops.sh list running"
+            echo "  ./docker-ops.sh -l running"
+            echo "  ./docker-ops.sh list images"
             ;;
         nuke|n)
-            echo "Usage: ./docker_mgr.sh nuke [options]"
+            echo "Usage: ./docker-ops.sh nuke [options]"
             echo
             echo "Remove ALL Docker resources (containers, images, volumes, networks). This is a destructive operation."
             echo
@@ -529,20 +529,20 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh nuke"
-            echo "  ./docker_mgr.sh -n -f"
+            echo "  ./docker-ops.sh nuke"
+            echo "  ./docker-ops.sh -n -f"
             ;;
         env|config|e)
-            echo "Usage: ./docker_mgr.sh env"
+            echo "Usage: ./docker-ops.sh env"
             echo
             echo "Show environment variables and configuration."
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh env"
-            echo "  ./docker_mgr.sh -e"
+            echo "  ./docker-ops.sh env"
+            echo "  ./docker-ops.sh -e"
             ;;
         logs|L)
-            echo "Usage: ./docker_mgr.sh logs [options] [CONTAINER_NAME...]"
+            echo "Usage: ./docker-ops.sh logs [options] [CONTAINER_NAME...]"
             echo
             echo "Show container logs."
             echo
@@ -554,10 +554,10 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker_mgr.sh logs"
-            echo "  ./docker_mgr.sh -L"
-            echo "  ./docker_mgr.sh logs nginx-app"
-            echo "  ./docker_mgr.sh logs nginx-app web-app"
+            echo "  ./docker-ops.sh logs"
+            echo "  ./docker-ops.sh -L"
+            echo "  ./docker-ops.sh logs nginx-app"
+            echo "  ./docker-ops.sh logs nginx-app web-app"
             ;;
         examples)
             echo "Docker Ops Manager - Usage Examples"
@@ -565,78 +565,78 @@ print_command_help() {
             echo
             echo "Basic Operations:"
             echo "  # Generate containers from YAML"
-            echo "  ./docker_mgr.sh generate docker-compose.yml"
-            echo "  ./docker_mgr.sh -g docker-compose.yml"
-            echo "  ./docker_mgr.sh generate app.yml my-app"
+            echo "  ./docker-ops.sh generate docker-compose.yml"
+            echo "  ./docker-ops.sh -g docker-compose.yml"
+            echo "  ./docker-ops.sh generate app.yml my-app"
             echo
             echo "  # Start containers"
-            echo "  ./docker_mgr.sh start"
-            echo "  ./docker_mgr.sh -r my-container"
-            echo "  ./docker_mgr.sh start nginx-app web-app"
+            echo "  ./docker-ops.sh start"
+            echo "  ./docker-ops.sh -r my-container"
+            echo "  ./docker-ops.sh start nginx-app web-app"
             echo
             echo "  # Stop containers"
-            echo "  ./docker_mgr.sh stop"
-            echo "  ./docker_mgr.sh -s my-container"
-            echo "  ./docker_mgr.sh stop nginx-app web-app"
+            echo "  ./docker-ops.sh stop"
+            echo "  ./docker-ops.sh -s my-container"
+            echo "  ./docker-ops.sh stop nginx-app web-app"
             echo
             echo "Container Management:"
             echo "  # Update/refresh containers"
-            echo "  ./docker_mgr.sh update nginx-app"
-            echo "  ./docker_mgr.sh -U nginx-app web-app db-app"
+            echo "  ./docker-ops.sh update nginx-app"
+            echo "  ./docker-ops.sh -U nginx-app web-app db-app"
             echo
             echo "  # Restart containers"
-            echo "  ./docker_mgr.sh restart nginx-app"
-            echo "  ./docker_mgr.sh -R nginx-app web-app"
+            echo "  ./docker-ops.sh restart nginx-app"
+            echo "  ./docker-ops.sh -R nginx-app web-app"
             echo
             echo "Cleanup Operations:"
             echo "  # Remove specific containers"
-            echo "  ./docker_mgr.sh clean nginx-app"
-            echo "  ./docker_mgr.sh -c nginx-app web-app db-app"
+            echo "  ./docker-ops.sh clean nginx-app"
+            echo "  ./docker-ops.sh -c nginx-app web-app db-app"
             echo
             echo "  # Cleanup all state-managed containers"
-            echo "  ./docker_mgr.sh clean --all"
+            echo "  ./docker-ops.sh clean --all"
             echo
             echo "  # Full system cleanup (DANGER)"
-            echo "  ./docker_mgr.sh clean all"
-            echo "  ./docker_mgr.sh nuke"
-            echo "  ./docker_mgr.sh -n -f"
+            echo "  ./docker-ops.sh clean all"
+            echo "  ./docker-ops.sh nuke"
+            echo "  ./docker-ops.sh -n -f"
             echo
             echo "Information & Status:"
             echo "  # Check container status"
-            echo "  ./docker_mgr.sh status"
-            echo "  ./docker_mgr.sh -S"
-            echo "  ./docker_mgr.sh status nginx-app web-app"
+            echo "  ./docker-ops.sh status"
+            echo "  ./docker-ops.sh -S"
+            echo "  ./docker-ops.sh status nginx-app web-app"
             echo
             echo "  # View container logs"
-            echo "  ./docker_mgr.sh logs nginx-app"
-            echo "  ./docker_mgr.sh -L nginx-app web-app"
+            echo "  ./docker-ops.sh logs nginx-app"
+            echo "  ./docker-ops.sh -L nginx-app web-app"
             echo
             echo "  # List Docker resources"
-            echo "  ./docker_mgr.sh list"
-            echo "  ./docker_mgr.sh -l"
-            echo "  ./docker_mgr.sh list containers"
-            echo "  ./docker_mgr.sh list running"
-            echo "  ./docker_mgr.sh list images"
+            echo "  ./docker-ops.sh list"
+            echo "  ./docker-ops.sh -l"
+            echo "  ./docker-ops.sh list containers"
+            echo "  ./docker-ops.sh list running"
+            echo "  ./docker-ops.sh list images"
             echo
             echo "Configuration & Environment:"
             echo "  # Show environment info"
-            echo "  ./docker_mgr.sh env"
-            echo "  ./docker_mgr.sh -e"
+            echo "  ./docker-ops.sh env"
+            echo "  ./docker-ops.sh -e"
             echo
             echo "Advanced Usage:"
             echo "  # Mixed short and long options"
-            echo "  ./docker_mgr.sh -g --yaml docker-compose.yml"
-            echo "  ./docker_mgr.sh --clean -f nginx"
-            echo "  ./docker_mgr.sh -S --timeout 30 my-app"
+            echo "  ./docker-ops.sh -g --yaml docker-compose.yml"
+            echo "  ./docker-ops.sh --clean -f nginx"
+            echo "  ./docker-ops.sh -S --timeout 30 my-app"
             echo
             echo "  # Multiple YAML files"
-            echo "  ./docker_mgr.sh generate app1.yml app2.yml app3.yml"
+            echo "  ./docker-ops.sh generate app1.yml app2.yml app3.yml"
             echo
             echo "  # With logging and tracing"
-            echo "  ./docker_mgr.sh -g -d DEBUG -T docker-compose.yml"
+            echo "  ./docker-ops.sh -g -d DEBUG -T docker-compose.yml"
             echo
             echo "For more detailed help on specific commands:"
-            echo "  ./docker_mgr.sh help [COMMAND]"
+            echo "  ./docker-ops.sh help [COMMAND]"
             ;;
         *)
             echo "Unknown command: $command"
@@ -644,8 +644,8 @@ print_command_help() {
             echo "Available commands:"
             echo "  generate, install, update, start, stop, restart, status, clean, list, nuke, env, logs"
             echo
-            echo "Use './docker_mgr.sh help [COMMAND]' for detailed help on a specific command."
-            echo "Use './docker_mgr.sh help examples' for usage examples."
+            echo "Use './docker-ops.sh help [COMMAND]' for detailed help on a specific command."
+            echo "Use './docker-ops.sh help examples' for usage examples."
             ;;
     esac
 } 

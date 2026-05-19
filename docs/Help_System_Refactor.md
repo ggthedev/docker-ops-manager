@@ -16,7 +16,7 @@ All help-related functions are now centralized in `lib/args_parser.sh`:
 ### Function Locations
 
 - **Primary Location**: `lib/args_parser.sh` - Contains all help functions
-- **Usage**: `docker-manager.sh` calls these functions when help is requested
+- **Usage**: `docker-ops.sh` calls these functions when help is requested
 - **Removed**: Duplicate `print_help()` function from `lib/utils.sh`
 
 ## Help Function Details
@@ -33,7 +33,7 @@ All help-related functions are now centralized in `lib/args_parser.sh`:
 
 **Output Format**:
 ```
-Usage: ./docker_mgr.sh [COMMAND] [OPTIONS] [ARGUMENTS]
+Usage: ./docker-ops.sh [COMMAND] [OPTIONS] [ARGUMENTS]
 
 Commands:
   generate|install  -g, (generates the image, generates container, but does not start it)
@@ -92,22 +92,22 @@ Options:
 
 ### General Help
 ```bash
-./docker-manager.sh help
-./docker-manager.sh --help
-./docker-manager.sh -h
+./docker-ops.sh help
+./docker-ops.sh --help
+./docker-ops.sh -h
 ```
 
 ### Command-Specific Help
 ```bash
-./docker-manager.sh help generate
-./docker-manager.sh help install
-./docker-manager.sh help start
+./docker-ops.sh help generate
+./docker-ops.sh help install
+./docker-ops.sh help start
 ```
 
 ### Short Option Help
 ```bash
-./docker-manager.sh help -g  # Same as help generate
-./docker-manager.sh help -i  # Same as help install
+./docker-ops.sh help -g  # Same as help generate
+./docker-ops.sh help -i  # Same as help install
 ```
 
 ## Benefits of Centralization
@@ -122,7 +122,7 @@ Options:
 
 ### Function Calls
 
-The main script (`docker-manager.sh`) calls help functions as follows:
+The main script (`docker-ops.sh`) calls help functions as follows:
 
 ```bash
 # In route_operation() function
@@ -170,13 +170,13 @@ The help system is tested through:
 
 ```bash
 # Interactive help
-./docker-manager.sh help --interactive
+./docker-ops.sh help --interactive
 
 # Context-sensitive help
-./docker-manager.sh help --context
+./docker-ops.sh help --context
 
 # Search help
-./docker-manager.sh help --search "container"
+./docker-ops.sh help --search "container"
 ```
 
 ## Migration Notes

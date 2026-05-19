@@ -20,7 +20,7 @@ CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
 # Test configuration
-MAIN_SCRIPT="$SCRIPT_DIR/docker_ops_manager.sh"
+MAIN_SCRIPT="$SCRIPT_DIR/docker-ops.sh"
 NGINX_YAML="$SCRIPT_DIR/examples/nginx-app.yml"
 TRAEFIK_YAML="$SCRIPT_DIR/examples/traefik-app.yml"
 

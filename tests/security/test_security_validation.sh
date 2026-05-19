@@ -13,7 +13,7 @@ TEST_LOGS_DIR="$3"
 # Test variables
 TEST_NAME="test_security_validation"
 TEST_LOG="$TEST_LOGS_DIR/${TEST_NAME}.log"
-MAIN_SCRIPT="$PROJECT_ROOT/docker_ops_manager.sh"
+MAIN_SCRIPT="$PROJECT_ROOT/docker-ops.sh"
 
 # Test setup
 setup_test() {

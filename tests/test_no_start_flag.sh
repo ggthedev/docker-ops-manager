@@ -14,7 +14,7 @@ NC='\033[0m' # No Color
 
 # Test configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MAIN_SCRIPT="$SCRIPT_DIR/../docker-manager.sh"
+MAIN_SCRIPT="$SCRIPT_DIR/../docker-ops.sh"
 TEST_TEMP_DIR="$SCRIPT_DIR/temp/no_start_test"
 TEST_YAML_FILE="$TEST_TEMP_DIR/test-no-start.yml"
 

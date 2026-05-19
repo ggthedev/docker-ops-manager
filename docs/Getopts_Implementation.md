@@ -56,10 +56,10 @@ You can combine multiple short options:
 
 ```bash
 # Cleanup with force
-./docker_mgr.sh -cf container-name
+./docker-ops.sh -cf container-name
 
 # Generate with multiple options
-./docker_mgr.sh -g -y file.yml -o 30 -f
+./docker-ops.sh -g -y file.yml -o 30 -f
 ```
 
 ### Mixed Short and Long Options
@@ -68,10 +68,10 @@ You can mix short and long options:
 
 ```bash
 # Short operation with long options
-./docker_mgr.sh -g --yaml file.yml --timeout 30
+./docker-ops.sh -g --yaml file.yml --timeout 30
 
 # Long operation with short options
-./docker_mgr.sh --cleanup -f container-name
+./docker-ops.sh --cleanup -f container-name
 ```
 
 ### Error Handling
@@ -86,10 +86,10 @@ Positional arguments are handled after option parsing:
 
 ```bash
 # Operation as positional argument
-./docker_mgr.sh list containers
+./docker-ops.sh list containers
 
 # Container names as positional arguments
-./docker_mgr.sh -f cleanup container1 container2
+./docker-ops.sh -f cleanup container1 container2
 ```
 
 ## Usage Examples
@@ -97,35 +97,35 @@ Positional arguments are handled after option parsing:
 ### Basic Operations
 ```bash
 # Short options
-./docker_mgr.sh -h                    # Help
-./docker_mgr.sh -v                    # Version
-./docker_mgr.sh -a containers         # List containers
-./docker_mgr.sh -C                    # Show config
-./docker_mgr.sh -e                    # Show state
+./docker-ops.sh -h                    # Help
+./docker-ops.sh -v                    # Version
+./docker-ops.sh -a containers         # List containers
+./docker-ops.sh -C                    # Show config
+./docker-ops.sh -e                    # Show state
 ```
 
 ### Container Operations
 ```bash
 # Generate with options
-./docker_mgr.sh -g -y docker-compose.yml -o 30 -f
+./docker-ops.sh -g -y docker-compose.yml -o 30 -f
 
 # Cleanup with force
-./docker_mgr.sh -cf container-name
+./docker-ops.sh -cf container-name
 
 # Status with timeout
-./docker_mgr.sh -u -o 15 container-name
+./docker-ops.sh -u -o 15 container-name
 ```
 
 ### Mixed Format
 ```bash
 # Short operation, long options
-./docker_mgr.sh -g --yaml file.yml --timeout 30
+./docker-ops.sh -g --yaml file.yml --timeout 30
 
 # Long operation, short options
-./docker_mgr.sh --cleanup -f container-name
+./docker-ops.sh --cleanup -f container-name
 
 # Mixed global options
-./docker_mgr.sh -g --yaml file.yml -o 30 -f
+./docker-ops.sh -g --yaml file.yml -o 30 -f
 ```
 
 ## Benefits

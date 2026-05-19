@@ -128,7 +128,7 @@ Container not ready within timeout (60s)
    - Incorrect health check configuration
    - Resource constraints
 💡 You can:
-   - Check container logs: ./docker_ops_manager.sh logs my-app
+   - Check container logs: ./docker-ops.sh logs my-app
    - Increase timeout: --timeout 120
    - Disable health check if not needed
 ```

@@ -21,7 +21,7 @@ test_basic_short_options() {
     echo "Testing basic short options..."
     
     # Test help
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -h 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -h 2>&1)
     if echo "$result" | grep -q "Docker Ops Manager"; then
         echo "✓ Help short option (-h) works"
     else
@@ -30,7 +30,7 @@ test_basic_short_options() {
     fi
     
     # Test version
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -v 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -v 2>&1)
     if echo "$result" | grep -q "Docker Ops Manager v"; then
         echo "✓ Version short option (-v) works"
     else
@@ -43,7 +43,7 @@ test_operation_short_options() {
     echo "Testing operation short options..."
     
     # Test list
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -a containers 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -a containers 2>&1)
     if echo "$result" | grep -q "Docker Containers"; then
         echo "✓ List short option (-a) works"
     else
@@ -52,7 +52,7 @@ test_operation_short_options() {
     fi
     
     # Test config
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -C 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -C 2>&1)
     if echo "$result" | grep -q "Configuration"; then
         echo "✓ Config short option (-C) works"
     else
@@ -61,7 +61,7 @@ test_operation_short_options() {
     fi
     
     # Test state
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -e 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -e 2>&1)
     if echo "$result" | grep -q "State Summary"; then
         echo "✓ State short option (-e) works"
     else
@@ -74,7 +74,7 @@ test_global_short_options() {
     echo "Testing global short options..."
     
     # Test force option
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -c -f nonexistent-container 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -c -f nonexistent-container 2>&1)
     if echo "$result" | grep -q "Cleaning up container"; then
         echo "✓ Force short option (-f) works"
     else
@@ -83,22 +83,22 @@ test_global_short_options() {
     fi
     
     # Test timeout option
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -g -o 10 examples/api-service.yml 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -g -o 10 examples/api-service.yml 2>&1)
     if echo "$result" | grep -q "timeout: 10"; then
         echo "✓ Timeout short option (-o) works"
         # Clean up
-        "$PROJECT_ROOT/docker_mgr.sh" -c -f api-service >/dev/null 2>&1 || true
+        "$PROJECT_ROOT/docker-ops.sh" -c -f api-service >/dev/null 2>&1 || true
     else
         echo "✗ Timeout short option (-o) failed"
         return 1
     fi
     
     # Test yaml option
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -g -y examples/api-service.yml 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -g -y examples/api-service.yml 2>&1)
     if echo "$result" | grep -q "generated and started successfully"; then
         echo "✓ YAML short option (-y) works"
         # Clean up
-        "$PROJECT_ROOT/docker_mgr.sh" -c -f api-service >/dev/null 2>&1 || true
+        "$PROJECT_ROOT/docker-ops.sh" -c -f api-service >/dev/null 2>&1 || true
     else
         echo "✗ YAML short option (-y) failed"
         return 1
@@ -109,7 +109,7 @@ test_combined_short_options() {
     echo "Testing combined short options..."
     
     # Test combined cleanup with force
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -cf nonexistent-container 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -cf nonexistent-container 2>&1)
     if echo "$result" | grep -q "Cleaning up container"; then
         echo "✓ Combined short options (-cf) work"
     else
@@ -118,11 +118,11 @@ test_combined_short_options() {
     fi
     
     # Test generate with multiple options
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -g -y examples/api-service.yml -o 15 -f 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -g -y examples/api-service.yml -o 15 -f 2>&1)
     if echo "$result" | grep -q "generated and started successfully"; then
         echo "✓ Multiple combined short options work"
         # Clean up
-        "$PROJECT_ROOT/docker_mgr.sh" -c -f api-service >/dev/null 2>&1 || true
+        "$PROJECT_ROOT/docker-ops.sh" -c -f api-service >/dev/null 2>&1 || true
     else
         echo "✗ Multiple combined short options failed"
         return 1
@@ -133,7 +133,7 @@ test_long_options() {
     echo "Testing long options..."
     
     # Test long help
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" --help 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" --help 2>&1)
     if echo "$result" | grep -q "Docker Ops Manager"; then
         echo "✓ Long help option (--help) works"
     else
@@ -142,7 +142,7 @@ test_long_options() {
     fi
     
     # Test long version
-    result=$("$PROJECT_ROOT/docker_mgr.sh" --version 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" --version 2>&1)
     if echo "$result" | grep -q "Docker Ops Manager v"; then
         echo "✓ Long version option (--version) works"
     else
@@ -151,7 +151,7 @@ test_long_options() {
     fi
     
     # Test long config
-    result=$("$PROJECT_ROOT/docker_mgr.sh" --config 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" --config 2>&1)
     if echo "$result" | grep -q "Configuration"; then
         echo "✓ Long config option (--config) works"
     else
@@ -164,18 +164,18 @@ test_mixed_options() {
     echo "Testing mixed short and long options..."
     
     # Test mixed options
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -g --yaml examples/api-service.yml 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -g --yaml examples/api-service.yml 2>&1)
     if echo "$result" | grep -q "generated and started successfully"; then
         echo "✓ Mixed short and long options work"
         # Clean up
-        "$PROJECT_ROOT/docker_mgr.sh" -c -f api-service >/dev/null 2>&1 || true
+        "$PROJECT_ROOT/docker-ops.sh" -c -f api-service >/dev/null 2>&1 || true
     else
         echo "✗ Mixed short and long options failed"
         return 1
     fi
     
     # Test mixed with force
-    result=$("$PROJECT_ROOT/docker_mgr.sh" --cleanup -f nonexistent-container 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" --cleanup -f nonexistent-container 2>&1)
     if echo "$result" | grep -q "Cleaning up container"; then
         echo "✓ Mixed options with force work"
     else
@@ -188,7 +188,7 @@ test_error_handling() {
     echo "Testing error handling..."
     
     # Test invalid short option
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -z 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -z 2>&1)
     if echo "$result" | grep -q "Invalid option"; then
         echo "✓ Invalid short option error handling works"
     else
@@ -197,7 +197,7 @@ test_error_handling() {
     fi
     
     # Test missing argument
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -y 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -y 2>&1)
     if echo "$result" | grep -q "Invalid option"; then
         echo "✓ Missing argument error handling works"
     else
@@ -206,7 +206,7 @@ test_error_handling() {
     fi
     
     # Test invalid long option
-    result=$("$PROJECT_ROOT/docker_mgr.sh" --invalid 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" --invalid 2>&1)
     if echo "$result" | grep -q "Unknown long option"; then
         echo "✓ Invalid long option error handling works"
     else
@@ -219,7 +219,7 @@ test_positional_arguments() {
     echo "Testing positional arguments..."
     
     # Test positional operation
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" list containers 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" list containers 2>&1)
     if echo "$result" | grep -q "Docker Containers"; then
         echo "✓ Positional operation works"
     else
@@ -228,7 +228,7 @@ test_positional_arguments() {
     fi
     
     # Test positional with short options
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -f cleanup nonexistent-container 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -f cleanup nonexistent-container 2>&1)
     if echo "$result" | grep -q "Cleaning up container"; then
         echo "✓ Positional with short options works"
     else

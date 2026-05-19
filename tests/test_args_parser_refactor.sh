@@ -29,7 +29,7 @@ test_args_parser_library_loaded() {
     fi
     
     # Check if the main script sources the args parser
-    if grep -q "source.*args_parser.sh" "$PROJECT_ROOT/docker_mgr.sh"; then
+    if grep -q "source.*args_parser.sh" "$PROJECT_ROOT/docker-ops.sh"; then
         echo "✓ Main script sources args parser library"
     else
         echo "✗ Main script does not source args parser library"
@@ -41,7 +41,7 @@ test_basic_functionality() {
     echo "Testing basic functionality after refactor..."
     
     # Test help
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -h 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -h 2>&1)
     if echo "$result" | grep -q "Docker Ops Manager"; then
         echo "✓ Help functionality works after refactor"
     else
@@ -50,7 +50,7 @@ test_basic_functionality() {
     fi
     
     # Test version
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -v 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -v 2>&1)
     if echo "$result" | grep -q "Docker Ops Manager v"; then
         echo "✓ Version functionality works after refactor"
     else
@@ -63,7 +63,7 @@ test_operation_parsing() {
     echo "Testing operation parsing after refactor..."
     
     # Test list operation
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -a containers 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -a containers 2>&1)
     if echo "$result" | grep -q "Docker Containers"; then
         echo "✓ List operation parsing works after refactor"
     else
@@ -72,7 +72,7 @@ test_operation_parsing() {
     fi
     
     # Test config operation
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -C 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -C 2>&1)
     if echo "$result" | grep -q "Configuration"; then
         echo "✓ Config operation parsing works after refactor"
     else
@@ -81,7 +81,7 @@ test_operation_parsing() {
     fi
     
     # Test state operation
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -e 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -e 2>&1)
     if echo "$result" | grep -q "State Summary"; then
         echo "✓ State operation parsing works after refactor"
     else
@@ -94,7 +94,7 @@ test_global_options() {
     echo "Testing global options after refactor..."
     
     # Test force option
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -c -f nonexistent-container 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -c -f nonexistent-container 2>&1)
     if echo "$result" | grep -q "Cleaning up container"; then
         echo "✓ Force option parsing works after refactor"
     else
@@ -103,11 +103,11 @@ test_global_options() {
     fi
     
     # Test timeout option
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -g -o 10 examples/api-service.yml 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -g -o 10 examples/api-service.yml 2>&1)
     if echo "$result" | grep -q "timeout: 10"; then
         echo "✓ Timeout option parsing works after refactor"
         # Clean up
-        "$PROJECT_ROOT/docker_mgr.sh" -c -f api-service >/dev/null 2>&1 || true
+        "$PROJECT_ROOT/docker-ops.sh" -c -f api-service >/dev/null 2>&1 || true
     else
         echo "✗ Timeout option parsing broken after refactor"
         return 1
@@ -118,7 +118,7 @@ test_combined_options() {
     echo "Testing combined options after refactor..."
     
     # Test combined short options
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -cf nonexistent-container 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -cf nonexistent-container 2>&1)
     if echo "$result" | grep -q "Cleaning up container"; then
         echo "✓ Combined short options work after refactor"
     else
@@ -127,11 +127,11 @@ test_combined_options() {
     fi
     
     # Test mixed options
-    result=$("$PROJECT_ROOT/docker_mgr.sh" -g --yaml examples/api-service.yml 2>&1)
+    result=$("$PROJECT_ROOT/docker-ops.sh" -g --yaml examples/api-service.yml 2>&1)
     if echo "$result" | grep -q "generated and started successfully"; then
         echo "✓ Mixed options work after refactor"
         # Clean up
-        "$PROJECT_ROOT/docker_mgr.sh" -c -f api-service >/dev/null 2>&1 || true
+        "$PROJECT_ROOT/docker-ops.sh" -c -f api-service >/dev/null 2>&1 || true
     else
         echo "✗ Mixed options broken after refactor"
         return 1
@@ -142,7 +142,7 @@ test_error_handling() {
     echo "Testing error handling after refactor..."
     
     # Test invalid option
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -z 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -z 2>&1)
     if echo "$result" | grep -q "Invalid option"; then
         echo "✓ Error handling works after refactor"
     else
@@ -155,7 +155,7 @@ test_positional_arguments() {
     echo "Testing positional arguments after refactor..."
     
     # Test positional operation
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" list containers 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" list containers 2>&1)
     if echo "$result" | grep -q "Docker Containers"; then
         echo "✓ Positional arguments work after refactor"
     else

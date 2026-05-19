@@ -503,7 +503,7 @@ run_performance_benchmarks() {
         
         # Measure deployment time
         local start_time=$(date +%s)
-        ./docker_mgr.sh generate "$test_file"
+        ./docker-ops.sh generate "$test_file"
         local end_time=$(date +%s)
         local duration=$((end_time - start_time))
         

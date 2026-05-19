@@ -2,7 +2,7 @@
 
 ## Overview
 
-The argument parsing logic has been successfully refactored from the main `docker_mgr.sh` file into a dedicated library module `lib/args_parser.sh`. This improves code organization, maintainability, and follows the modular design pattern used throughout the Docker Ops Manager.
+The argument parsing logic has been successfully refactored from the main `docker-ops.sh` file into a dedicated library module `lib/args_parser.sh`. This improves code organization, maintainability, and follows the modular design pattern used throughout the Docker Ops Manager.
 
 ## Changes Made
 
@@ -19,7 +19,7 @@ The argument parsing logic has been successfully refactored from the main `docke
 
 ### 2. Updated Main Script
 
-**File**: `docker_mgr.sh`
+**File**: `docker-ops.sh`
 
 **Changes**:
 - Added `source "$SCRIPT_DIR/lib/args_parser.sh"` to library imports
@@ -28,7 +28,7 @@ The argument parsing logic has been successfully refactored from the main `docke
 
 ### 3. Functions Moved
 
-The following functions were moved from `docker_mgr.sh` to `lib/args_parser.sh`:
+The following functions were moved from `docker-ops.sh` to `lib/args_parser.sh`:
 
 - `parse_arguments()` - Lines 92-357
 - `validate_operation()` - Lines 358-383
@@ -62,7 +62,7 @@ The following functions were moved from `docker_mgr.sh` to `lib/args_parser.sh`:
 
 ```
 docker-ops-manager/
-├── docker_mgr.sh              # Main script (simplified)
+├── docker-ops.sh              # Main script (simplified)
 ├── lib/
 │   ├── args_parser.sh         # NEW: Argument parsing library
 │   ├── config.sh

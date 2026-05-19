@@ -54,7 +54,7 @@ The Docker Ops Manager tracing system has been updated to use a single trace fil
 === Docker Ops Manager Trace Log ===
 Started: 2025-01-18 14:30:22
 PID: 12345
-Command: ./docker_ops_manager.sh generate --yaml ./examples/nginx-app.yml --trace
+Command: ./docker-ops.sh generate --yaml ./examples/nginx-app.yml --trace
 ===================================
 
 [2025-01-18 14:30:22.123] → ENTER: init_tracing
@@ -73,7 +73,7 @@ Final depth: 0
 === New Session ===
 Started: 2025-01-18 14:35:10.789
 PID: 12346
-Command: ./docker_ops_manager.sh status --trace
+Command: ./docker-ops.sh status --trace
 ===================
 
 [2025-01-18 14:35:10.790] → ENTER: init_tracing
@@ -101,12 +101,12 @@ DOCKER_OPS_LOG_DIR="~/.config/docker-ops-manager"
 ### Enable Tracing
 ```bash
 # Enable tracing for a command
-./docker_ops_manager.sh generate --yaml ./examples/nginx-app.yml --trace
+./docker-ops.sh generate --yaml ./examples/nginx-app.yml --trace
 
 # Enable tracing for multiple commands
-./docker_ops_manager.sh generate --yaml ./examples/nginx-app.yml --trace
-./docker_ops_manager.sh status --trace
-./docker_ops_manager.sh cleanup --all --trace
+./docker-ops.sh generate --yaml ./examples/nginx-app.yml --trace
+./docker-ops.sh status --trace
+./docker-ops.sh cleanup --all --trace
 ```
 
 ### View Trace File
@@ -168,9 +168,9 @@ A test script is provided to verify the single trace file approach:
 ### Manual Testing
 ```bash
 # Test multiple sessions
-./docker_ops_manager.sh generate --yaml ./examples/nginx-app.yml --trace
-./docker_ops_manager.sh status --trace
-./docker_ops_manager.sh cleanup --all --trace
+./docker-ops.sh generate --yaml ./examples/nginx-app.yml --trace
+./docker-ops.sh status --trace
+./docker-ops.sh cleanup --all --trace
 
 # Verify single file
 ls -la ~/.config/docker-ops-manager/logs/docker_ops_trace.log*

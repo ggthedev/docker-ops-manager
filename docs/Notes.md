@@ -60,8 +60,8 @@ Understanding the key differences between `generate` and `install` operations in
 
 **Usage**:
 ```bash
-./docker-manager.sh generate docker-compose.yml
-./docker-manager.sh generate app.yml my-container
+./docker-ops.sh generate docker-compose.yml
+./docker-ops.sh generate app.yml my-container
 ```
 
 **Key characteristics**:
@@ -82,8 +82,8 @@ Understanding the key differences between `generate` and `install` operations in
 
 **Usage**:
 ```bash
-./docker-manager.sh install my-container
-./docker-manager.sh install nginx-app web-app
+./docker-ops.sh install my-container
+./docker-ops.sh install nginx-app web-app
 ```
 
 **Key characteristics**:
@@ -106,13 +106,13 @@ Understanding the key differences between `generate` and `install` operations in
 
 ```bash
 # Step 1: Generate container from YAML (first time)
-./docker-manager.sh generate docker-compose.yml web-app
+./docker-ops.sh generate docker-compose.yml web-app
 
 # Step 2: Later, if you need to recreate the container
-./docker-manager.sh install web-app
+./docker-ops.sh install web-app
 
 # Step 3: Or if you want to update/reinstall
-./docker-manager.sh update web-app
+./docker-ops.sh update web-app
 ```
 
 ## With --no-start Flag
@@ -121,10 +121,10 @@ Both operations now support the `--no-start` flag:
 
 ```bash
 # Generate without starting
-./docker-manager.sh generate docker-compose.yml --no-start
+./docker-ops.sh generate docker-compose.yml --no-start
 
 # Install without starting  
-./docker-manager.sh install web-app --no-start
+./docker-ops.sh install web-app --no-start
 ```
 
 ## Error Scenarios
@@ -376,7 +376,7 @@ Added option to build Docker images without creating containers (emulates `--no-
    - `show_build_confirmation()`: Dockerfile build-only confirmation with preview
    - `show_image_build_confirmation()`: Image build-only confirmation with preview
 
-2. **Handler Functions** (in `docker-manager.sh`):
+2. **Handler Functions** (in `docker-ops.sh`):
    - `handle_interactive_generate()`: Main interactive menu handler
    - `handle_image_generation()`: Image-based container generation
    - `handle_dockerfile_generation()`: Dockerfile-based container generation
@@ -409,8 +409,8 @@ Added support for new command-line flags:
 
 ### Interactive Menu
 ```bash
-./docker-manager.sh generate
-./docker-manager.sh -g
+./docker-ops.sh generate
+./docker-ops.sh -g
 ```
 
 **Multi-step Configuration Example:**
@@ -433,12 +433,12 @@ Added support for new command-line flags:
 ### Command-Line Usage
 ```bash
 # Generate from existing image
-./docker-manager.sh generate --image nginx:latest
-./docker-manager.sh generate --image nginx:latest --container-name my-nginx
+./docker-ops.sh generate --image nginx:latest
+./docker-ops.sh generate --image nginx:latest --container-name my-nginx
 
 # Generate from YAML (existing functionality preserved)
-./docker-manager.sh generate docker-compose.yml
-./docker-manager.sh -g docker-compose.yml
+./docker-ops.sh generate docker-compose.yml
+./docker-ops.sh -g docker-compose.yml
 ```
 
 ## Testing Results

@@ -15,23 +15,23 @@ The `--no-start` flag is a new feature in Docker Ops Manager that allows you to 
 
 ```bash
 # Generate container without starting it
-./docker-manager.sh generate <yaml_file> --no-start
+./docker-ops.sh generate <yaml_file> --no-start
 
 # Install container without starting it
-./docker-manager.sh install <container_name> --no-start
+./docker-ops.sh install <container_name> --no-start
 ```
 
 ### Examples
 
 ```bash
 # Create a web application container without starting it
-./docker-manager.sh generate docker-compose.yml web-app --no-start
+./docker-ops.sh generate docker-compose.yml web-app --no-start
 
 # Install a previously generated container without starting it
-./docker-manager.sh install web-app --no-start
+./docker-ops.sh install web-app --no-start
 
 # Create multiple containers without starting them
-./docker-manager.sh generate docker-compose.yml --no-start
+./docker-ops.sh generate docker-compose.yml --no-start
 ```
 
 ## Behavior
@@ -127,13 +127,13 @@ The state file tracks the container status:
 
 ```bash
 # Create containers for development without starting them
-./docker-manager.sh generate dev-compose.yml --no-start
+./docker-ops.sh generate dev-compose.yml --no-start
 
 # Start containers when ready to work
-./docker-manager.sh start
+./docker-ops.sh start
 
 # Stop containers when done
-./docker-manager.sh stop
+./docker-ops.sh stop
 ```
 
 ### Batch Operations
@@ -141,27 +141,27 @@ The state file tracks the container status:
 ```bash
 # Create multiple containers without starting them
 for yaml in *.yml; do
-  ./docker-manager.sh generate "$yaml" --no-start
+  ./docker-ops.sh generate "$yaml" --no-start
 done
 
 # Start all containers at once
-./docker-manager.sh start
+./docker-ops.sh start
 ```
 
 ### Testing Scenarios
 
 ```bash
 # Create test containers without starting them
-./docker-manager.sh generate test-compose.yml --no-start
+./docker-ops.sh generate test-compose.yml --no-start
 
 # Start containers for testing
-./docker-manager.sh start
+./docker-ops.sh start
 
 # Run tests
 # ...
 
 # Stop containers after testing
-./docker-manager.sh stop
+./docker-ops.sh stop
 ```
 
 ## Future Enhancements
@@ -177,13 +177,13 @@ done
 
 ```bash
 # Health check a specific container
-./docker-manager.sh health-check <container_name>
+./docker-ops.sh health-check <container_name>
 
 # Health check all containers
-./docker-manager.sh health-check --all
+./docker-ops.sh health-check --all
 
 # Start containers only if they pass health checks
-./docker-manager.sh start --health-check
+./docker-ops.sh start --health-check
 ```
 
 ## Troubleshooting
@@ -205,13 +205,13 @@ To debug issues with the `--no-start` flag:
 
 ```bash
 # Enable debug logging
-./docker-manager.sh generate <yaml_file> --no-start --log-level DEBUG
+./docker-ops.sh generate <yaml_file> --no-start --log-level DEBUG
 
 # Check container status
 docker ps -a | grep <container_name>
 
 # Check container logs (if started manually)
-./docker-manager.sh logs <container_name>
+./docker-ops.sh logs <container_name>
 ```
 
 ## Migration Guide
@@ -230,10 +230,10 @@ Update your scripts to use the new flag where appropriate:
 
 ```bash
 # Old behavior (still works)
-./docker-manager.sh generate docker-compose.yml
+./docker-ops.sh generate docker-compose.yml
 
 # New behavior with --no-start
-./docker-manager.sh generate docker-compose.yml --no-start
+./docker-ops.sh generate docker-compose.yml --no-start
 ```
 
 ## Conclusion

@@ -20,7 +20,7 @@ mkdir -p "$(dirname "$TEST_LOG")"
 test_general_help() {
     echo "Testing general help output..."
     
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" -h 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" -h 2>&1)
     
     # Check for brew-style format
     if echo "$result" | grep -q "Example usage:"; then
@@ -65,8 +65,8 @@ test_command_specific_help() {
     echo "Testing command-specific help..."
     
     # Test generate command help
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" help generate 2>&1)
-    if echo "$result" | grep -q "Usage: ./docker_mgr.sh generate"; then
+    local result=$("$PROJECT_ROOT/docker-ops.sh" help generate 2>&1)
+    if echo "$result" | grep -q "Usage: ./docker-ops.sh generate"; then
         echo "✓ Generate command help shows correct usage"
     else
         echo "✗ Generate command help missing correct usage"
@@ -95,8 +95,8 @@ test_command_specific_help() {
     fi
     
     # Test cleanup command help
-    result=$("$PROJECT_ROOT/docker_mgr.sh" help cleanup 2>&1)
-    if echo "$result" | grep -q "Usage: ./docker_mgr.sh cleanup"; then
+    result=$("$PROJECT_ROOT/docker-ops.sh" help cleanup 2>&1)
+    if echo "$result" | grep -q "Usage: ./docker-ops.sh cleanup"; then
         echo "✓ Cleanup command help shows correct usage"
     else
         echo "✗ Cleanup command help missing correct usage"
@@ -115,24 +115,24 @@ test_short_option_help() {
     echo "Testing short option help..."
     
     # Test short option mapping
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" help -g 2>&1)
-    if echo "$result" | grep -q "Usage: ./docker_mgr.sh generate"; then
+    local result=$("$PROJECT_ROOT/docker-ops.sh" help -g 2>&1)
+    if echo "$result" | grep -q "Usage: ./docker-ops.sh generate"; then
         echo "✓ Short option -g maps to generate help"
     else
         echo "✗ Short option -g does not map to generate help"
         return 1
     fi
     
-    result=$("$PROJECT_ROOT/docker_mgr.sh" help -c 2>&1)
-    if echo "$result" | grep -q "Usage: ./docker_mgr.sh cleanup"; then
+    result=$("$PROJECT_ROOT/docker-ops.sh" help -c 2>&1)
+    if echo "$result" | grep -q "Usage: ./docker-ops.sh cleanup"; then
         echo "✓ Short option -c maps to cleanup help"
     else
         echo "✗ Short option -c does not map to cleanup help"
         return 1
     fi
     
-    result=$("$PROJECT_ROOT/docker_mgr.sh" help -s 2>&1)
-    if echo "$result" | grep -q "Usage: ./docker_mgr.sh start"; then
+    result=$("$PROJECT_ROOT/docker-ops.sh" help -s 2>&1)
+    if echo "$result" | grep -q "Usage: ./docker-ops.sh start"; then
         echo "✓ Short option -s maps to start help"
     else
         echo "✗ Short option -s does not map to start help"
@@ -143,7 +143,7 @@ test_short_option_help() {
 test_unknown_command_help() {
     echo "Testing unknown command help..."
     
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" help unknown-command 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" help unknown-command 2>&1)
     if echo "$result" | grep -q "Unknown command: unknown-command"; then
         echo "✓ Unknown command shows appropriate error"
     else
@@ -162,7 +162,7 @@ test_unknown_command_help() {
 test_help_without_command() {
     echo "Testing help without command argument..."
     
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" help 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" help 2>&1)
     if echo "$result" | grep -q "Example usage:"; then
         echo "✓ Help without command shows general help"
     else
@@ -175,7 +175,7 @@ test_help_error_handling() {
     echo "Testing help error handling..."
     
     # Test too many arguments for help
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" help generate cleanup 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" help generate cleanup 2>&1)
     if echo "$result" | grep -q "Too many arguments for help command"; then
         echo "✓ Help with too many arguments shows appropriate error"
     else
@@ -188,7 +188,7 @@ test_help_content_quality() {
     echo "Testing help content quality..."
     
     # Test that help content is informative
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" help generate 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" help generate 2>&1)
     
     # Check for key information
     if echo "$result" | grep -q "YAML_FILE"; then
@@ -217,7 +217,7 @@ test_help_examples() {
     echo "Testing help examples command..."
     
     # Test help examples command
-    local result=$("$PROJECT_ROOT/docker_mgr.sh" help examples 2>&1)
+    local result=$("$PROJECT_ROOT/docker-ops.sh" help examples 2>&1)
     
     # Check for examples structure
     if echo "$result" | grep -q "Docker Ops Manager - Usage Examples"; then
@@ -256,14 +256,14 @@ test_help_examples() {
     fi
     
     # Check for specific examples
-    if echo "$result" | grep -q "./docker_mgr.sh generate docker-compose.yml"; then
+    if echo "$result" | grep -q "./docker-ops.sh generate docker-compose.yml"; then
         echo "✓ Help examples includes generate example"
     else
         echo "✗ Help examples missing generate example"
         return 1
     fi
     
-    if echo "$result" | grep -q "./docker_mgr.sh -g -y docker-compose.yml -o 30 -f"; then
+    if echo "$result" | grep -q "./docker-ops.sh -g -y docker-compose.yml -o 30 -f"; then
         echo "✓ Help examples includes advanced generate example"
     else
         echo "✗ Help examples missing advanced generate example"
