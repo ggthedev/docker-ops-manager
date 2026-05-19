@@ -184,7 +184,8 @@ stop_all_running_containers() {
     print_info "Found ${#container_array[@]} running containers"
     
     # Stop all containers
-    local result=$(stop_multiple_containers "${container_array[@]}")
+    local result
+    result=$(stop_multiple_containers "${container_array[@]}")
     local exit_code=$?
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
     trace_exit "stop_all_running_containers" "$exit_code" "Stopped ${#container_array[@]} running containers" "$duration"
@@ -239,7 +240,8 @@ stop_all_managed_containers() {
     print_info "Found ${#container_array[@]} managed containers"
     
     # Stop all containers
-    local result=$(stop_multiple_containers "${container_array[@]}")
+    local result
+    result=$(stop_multiple_containers "${container_array[@]}")
     local exit_code=$?
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
     trace_exit "stop_all_managed_containers" "$exit_code" "Stopped ${#container_array[@]} managed containers" "$duration"
@@ -301,7 +303,8 @@ stop_containers_from_yaml() {
     print_info "Found ${#container_array[@]} containers in YAML file"
     
     # Stop containers
-    local result=$(stop_multiple_containers "${container_array[@]}")
+    local result
+    result=$(stop_multiple_containers "${container_array[@]}")
     local exit_code=$?
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
     trace_exit "stop_containers_from_yaml" "$exit_code" "Stopped ${#container_array[@]} containers from YAML" "$duration"
@@ -442,21 +445,39 @@ force_stop_container() {
         return 1
     fi
     
-    # Force stop the container
+    # Already-stopped guard — docker kill on a stopped container errors
+    # with "cannot kill container: ... is not running", which previously
+    # leaked through to the user as a confusing ERROR log line even though
+    # the container was in the desired end state. Treat already-stopped as
+    # a successful no-op.
+    if ! container_is_running "$container_name"; then
+        log_operation_success "$operation" "$container_name" "Container is already stopped (force no-op)"
+        print_success "Container '$container_name' is already stopped"
+        return 0
+    fi
+
+    # Force stop the container.
+    # Note: use declare-then-assign so $? captures execute_docker_command's
+    # exit code, not `local`'s. The previous `local output=$(...)` pattern
+    # was the SC2155 trap — `local` always returns 0, so $? was always 0,
+    # so the failure branch below was unreachable and the function reported
+    # success even when docker kill failed.
     local command="docker kill $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
-    
+
     if [[ $exit_code -eq 0 ]]; then
         log_operation_success "$operation" "$container_name" "Container force stopped successfully"
         print_success "Container '$container_name' force stopped successfully"
-        
+
         # Update state
-        local container_id=$(get_container_id "$container_name")
+        local container_id
+        container_id=$(get_container_id "$container_name")
         update_container_status "$container_name" "stopped" "$container_id"
         set_last_container "$container_name"
         set_last_operation "$operation"
-        
+
         return 0
     else
         log_operation_failure "$operation" "$container_name" "Failed to force stop container"
@@ -504,7 +525,8 @@ stop_container_gracefully() {
     
     # Send SIGTERM first
     local command="docker stop --time=$timeout $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then

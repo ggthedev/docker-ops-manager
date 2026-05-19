@@ -249,7 +249,8 @@ update_container_image() {
     print_info "Pulling latest image..."
     trace_command "docker pull $current_image" "$operation" "$container_name"
     local pull_command="docker pull $current_image"
-    local output=$(execute_docker_command "$operation" "$container_name" "$pull_command" 300)
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$pull_command" 300)
     local exit_code=$?
     trace_command_result "$pull_command" "$exit_code" "$output"
     
@@ -272,7 +273,8 @@ update_container_image() {
     # Remove container (keeping volumes)
     print_info "Removing container (keeping volumes)..."
     local command="docker rm $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -ne 0 ]]; then
@@ -297,7 +299,8 @@ update_container_image() {
         # This would need the original docker run command
         # For now, we'll just recreate from the image
         local command="docker run -d --name $container_name $current_image"
-        local output=$(execute_docker_command "$operation" "$container_name" "$command")
+        local output
+        output=$(execute_docker_command "$operation" "$container_name" "$command")
         local exit_code=$?
         
         if [[ $exit_code -eq 0 ]]; then

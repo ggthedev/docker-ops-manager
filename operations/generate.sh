@@ -333,7 +333,8 @@ EOF
     fi
     
     trace_command "$command" "$operation" "$container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command" 300)
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command" 300)
     local exit_code=$?
     trace_command_result "$command" "$exit_code" "$output"
     

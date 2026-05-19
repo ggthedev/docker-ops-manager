@@ -34,7 +34,8 @@ show_container_logs() {
     fi
     
     # Get container logs
-    local logs=$(get_container_logs "$container_name" "$lines")
+    local logs
+    logs=$(get_container_logs "$container_name" "$lines")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -81,7 +82,8 @@ show_container_logs_with_timestamps() {
     
     # Get container logs with timestamps
     local command="docker logs --timestamps --tail $lines $container_name"
-    local logs=$(execute_docker_command "$operation" "$container_name" "$command")
+    local logs
+    logs=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -183,7 +185,8 @@ show_container_logs_since() {
     
     # Get container logs since specific time
     local command="docker logs --since '$since_time' --timestamps $container_name"
-    local logs=$(execute_docker_command "$operation" "$container_name" "$command")
+    local logs
+    logs=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -239,7 +242,8 @@ show_container_logs_between() {
     
     # Get container logs between time range
     local command="docker logs --since '$since_time' --until '$until_time' --timestamps $container_name"
-    local logs=$(execute_docker_command "$operation" "$container_name" "$command")
+    local logs
+    logs=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -286,7 +290,8 @@ show_container_logs_details() {
     
     # Get container logs with details
     local command="docker logs --timestamps --details --tail $lines $container_name"
-    local logs=$(execute_docker_command "$operation" "$container_name" "$command")
+    local logs
+    logs=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -344,7 +349,8 @@ export_container_logs() {
         command="docker logs --timestamps --tail $lines $container_name"
     fi
     
-    local logs=$(execute_docker_command "$operation" "$container_name" "$command")
+    local logs
+    logs=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -450,7 +456,8 @@ search_container_logs() {
     fi
     
     # Get container logs and search
-    local logs=$(get_container_logs "$container_name" "$lines")
+    local logs
+    logs=$(get_container_logs "$container_name" "$lines")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then

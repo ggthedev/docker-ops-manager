@@ -69,7 +69,8 @@ container_exists() {
     # Additional check for containers in unusual states
     if [[ $exit_code -ne 0 ]]; then
         # Check if container exists but might be in a problematic state
-        local container_info=$(docker inspect "$container_name" 2>/dev/null)
+        local container_info
+        container_info=$(docker inspect "$container_name" 2>/dev/null)
         local inspect_exit_code=$?
         if [[ $inspect_exit_code -eq 0 && -n "$container_info" && "$container_info" != "[]" ]]; then
             trace_log "Container exists but may be in problematic state: $container_name" "WARN"
@@ -104,14 +105,25 @@ container_exists() {
 # Example: container_is_running "my-container"
 container_is_running() {
     local container_name="$1"
-    local start_time=$(date +%s.%N)
-    
+    local start_time
+    start_time=$(date +%s.%N)
+
     # Trace function entry
     trace_enter "container_is_running" "container_name=$container_name" "Container running status check"
-    
-    local result=$(docker ps --format "table {{.Names}}" | grep -q "^$container_name$")
+
+    # Capture grep's exit code directly. Previously this used
+    #   local result=$(... | grep -q ...)
+    #   local exit_code=$?
+    # which is the SC2155 trap: `local` is the last command on the line so
+    # $? on the next line is always 0 — making this function always report
+    # "running" regardless of state. That bug was invisible until --force
+    # stop wiring landed in chunk 4 and started invoking force_stop_container
+    # against already-stopped containers (which then fail docker kill).
+    # `--format "table {{.Names}}"` also emits the literal header "NAMES"
+    # in row 1; switching to `{{.Names}}` (no `table`) avoids matching that.
+    docker ps --format '{{.Names}}' | grep -q "^${container_name}$"
     local exit_code=$?
-    
+
     if [[ $exit_code -eq 0 ]]; then
         trace_log "Container is running: $container_name" "DEBUG"
     else
@@ -149,7 +161,8 @@ container_is_running_from_yaml() {
     trace_log "Resolved container name: $service_name -> $container_name" "DEBUG"
     
     # Check if the resolved container name is running
-    local result=$(container_is_running "$container_name")
+    local result
+    result=$(container_is_running "$container_name")
     local exit_code=$?
     
     local end_time=$(date +%s.%N)
@@ -337,7 +350,8 @@ start_container() {
     # Execute the docker start command
     trace_log "Starting container: $container_name" "INFO"
     local command="docker start $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -454,7 +468,8 @@ remove_container() {
     fi
     
     # Execute the removal command
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -499,7 +514,8 @@ create_container() {
     # Pull image if needed (this ensures we have the latest version)
     log_info "$operation" "$container_name" "Pulling image: $image_name"
     local pull_command="docker pull $image_name"
-    local pull_output=$(execute_docker_command "$operation" "$container_name" "$pull_command" 300)
+    local pull_output
+    pull_output=$(execute_docker_command "$operation" "$container_name" "$pull_command" 300)
     local pull_exit_code=$?
     
     if [[ $pull_exit_code -ne 0 ]]; then
@@ -544,7 +560,8 @@ create_container() {
     fi
     
     # Create container using the provided docker run command
-    local output=$(execute_docker_command "$operation" "$container_name" "$docker_run_cmd")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$docker_run_cmd")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -622,7 +639,8 @@ restart_container() {
     
     # Execute the docker restart command
     local command="docker restart $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -664,7 +682,8 @@ get_container_logs() {
     
     # Execute the docker logs command
     local command="docker logs --tail $lines $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -697,7 +716,8 @@ get_container_stats() {
     
     # Execute the docker stats command (no-stream for single snapshot)
     local command="docker stats --no-stream $container_name"
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -738,7 +758,8 @@ execute_in_container() {
     
     # Execute the command inside the container
     local docker_command="docker exec $container_name $command"
-    local output=$(execute_docker_command "$operation" "$container_name" "$docker_command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$docker_command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -761,7 +782,8 @@ execute_in_container() {
 list_all_containers() {
     local operation="LIST"
     local command="docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'"
-    local output=$(execute_docker_command "$operation" "" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -784,7 +806,8 @@ list_all_containers() {
 list_running_containers() {
     local operation="LIST_RUNNING"
     local command="docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'"
-    local output=$(execute_docker_command "$operation" "" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -814,7 +837,8 @@ cleanup_docker() {
     
     # Remove stopped containers
     local command="docker container prune -f"
-    local output=$(execute_docker_command "$operation" "" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then

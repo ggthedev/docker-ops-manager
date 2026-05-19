@@ -186,7 +186,8 @@ start_all_managed_containers() {
     print_info "Found ${#container_array[@]} managed containers"
     
     # Start all containers
-    local result=$(start_multiple_containers "${container_array[@]}")
+    local result
+    result=$(start_multiple_containers "${container_array[@]}")
     local exit_code=$?
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
     trace_exit "start_all_managed_containers" "$exit_code" "Started ${#container_array[@]} managed containers" "$duration"
@@ -248,7 +249,8 @@ start_containers_from_yaml() {
     print_info "Found ${#container_array[@]} containers in YAML file"
     
     # Start containers
-    local result=$(start_multiple_containers "${container_array[@]}")
+    local result
+    result=$(start_multiple_containers "${container_array[@]}")
     local exit_code=$?
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
     trace_exit "start_containers_from_yaml" "$exit_code" "Started ${#container_array[@]} containers from YAML" "$duration"
@@ -309,7 +311,8 @@ start_container_with_dependencies() {
     fi
     
     # Start the main container
-    local result=$(start_container_operation "$container_name")
+    local result
+    result=$(start_container_operation "$container_name")
     local exit_code=$?
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
     trace_exit "start_container_with_dependencies" "$exit_code" "Container with dependencies started" "$duration"
@@ -427,7 +430,8 @@ start_container_with_options() {
         command="docker update --restart=$restart_policy $container_name && $command"
     fi
     
-    local output=$(execute_docker_command "$operation" "$container_name" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "$container_name" "$command")
     local exit_code=$?
     
     local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")

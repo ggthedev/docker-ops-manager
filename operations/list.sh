@@ -65,7 +65,8 @@ list_containers() {
     esac
     
     # Execute command
-    local output=$(eval $docker_cmd 2>/dev/null)
+    local output
+    output=$(eval $docker_cmd 2>/dev/null)
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -142,7 +143,8 @@ list_images() {
     esac
     
     # Execute command
-    local output=$(eval $docker_cmd 2>/dev/null)
+    local output
+    output=$(eval $docker_cmd 2>/dev/null)
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -218,7 +220,8 @@ list_projects() {
 
     # Execute command. $docker_cmd may contain multi-word commands like
     # "docker compose ls --format table", so eval is the natural fit here.
-    local output=$(eval $docker_cmd 2>/dev/null)
+    local output
+    output=$(eval $docker_cmd 2>/dev/null)
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -277,7 +280,8 @@ list_volumes() {
     esac
     
     # Execute command
-    local output=$(eval $docker_cmd 2>/dev/null)
+    local output
+    output=$(eval $docker_cmd 2>/dev/null)
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
@@ -336,7 +340,8 @@ list_networks() {
     esac
     
     # Execute command
-    local output=$(eval $docker_cmd 2>/dev/null)
+    local output
+    output=$(eval $docker_cmd 2>/dev/null)
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then

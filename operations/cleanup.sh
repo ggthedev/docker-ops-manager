@@ -477,7 +477,8 @@ cleanup_unused_images() {
         fi
         
         trace_command "$command" "$operation" ""
-        local output=$(execute_docker_command "$operation" "" "$command")
+        local output
+        output=$(execute_docker_command "$operation" "" "$command")
         local exit_code=$?
         trace_command_result "$command" "$exit_code" "$output"
         
@@ -551,7 +552,8 @@ cleanup_unused_volumes() {
         print_info "Removing unused volume: $volume"
         
         local command="docker volume rm $volume"
-        local output=$(execute_docker_command "$operation" "" "$command")
+        local output
+        output=$(execute_docker_command "$operation" "" "$command")
         local exit_code=$?
         
         if [[ $exit_code -eq 0 ]]; then
@@ -624,7 +626,8 @@ cleanup_unused_networks() {
         print_info "Removing unused network: $network"
         
         local command="docker network rm $network"
-        local output=$(execute_docker_command "$operation" "" "$command")
+        local output
+        output=$(execute_docker_command "$operation" "" "$command")
         local exit_code=$?
         
         if [[ $exit_code -eq 0 ]]; then
@@ -686,7 +689,8 @@ full_cleanup() {
     # System prune
     print_section "System prune"
     local command="docker system prune -f"
-    local output=$(execute_docker_command "$operation" "" "$command")
+    local output
+    output=$(execute_docker_command "$operation" "" "$command")
     local exit_code=$?
     
     if [[ $exit_code -eq 0 ]]; then
