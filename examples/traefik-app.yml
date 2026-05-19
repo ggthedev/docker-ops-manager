@@ -14,7 +14,7 @@ services:
       - TRAEFIK_PROVIDERS_DOCKER_EXPOSEDBYDEFAULT=false
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /Users/experimentalist/Scripts/docker-ops-manager/examples/traefik/traefik.yml:/etc/traefik/traefik.yml
+      - ./examples/traefik/traefik.yml:/etc/traefik/traefik.yml
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8082/"]

@@ -11,13 +11,5 @@ services:
       - "traefik.http.routers.api-service.middlewares=api-stripprefix"
       - "traefik.http.middlewares.api-stripprefix.stripprefix.prefixes=/api"
     volumes:
-      - api-content:/usr/share/nginx/html
-    restart: unless-stopped
-
-volumes:
-  api-content:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: /Users/experimentalist/Scripts/docker-ops-manager/examples/api 
+      - ./examples/api:/usr/share/nginx/html
+    restart: unless-stopped 

@@ -9,13 +9,5 @@ services:
       - "traefik.http.routers.web-app.entrypoints=web"
       - "traefik.http.services.web-app.loadbalancer.server.port=80"
     volumes:
-      - html-content:/usr/share/nginx/html
+      - ./examples/html:/usr/share/nginx/html
     restart: unless-stopped
-
-volumes:
-  html-content:
-    driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: /Users/experimentalist/Scripts/docker-ops-manager/examples/html 

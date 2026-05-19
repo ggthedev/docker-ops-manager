@@ -141,7 +141,7 @@ route_operation() {
         "restart")
             handle_restart
             ;;
-        "clean"|"delete"|"remove")
+        "cleanup"|"clean"|"delete"|"remove")
             # Check for --all flag to cleanup state-managed containers only
             if [[ ${#CONTAINER_NAMES[@]} -eq 1 && "${CONTAINER_NAMES[0]}" == "--all" ]]; then
                 print_section "Cleaning up all state-managed containers"

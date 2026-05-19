@@ -225,7 +225,7 @@ parse_arguments() {
 validate_operation() {
     local valid_operations=(
         "generate" "install" "reinstall" "update" "refresh" "start" "run" "up" "stop" "down" "restart"
-        "clean" "delete" "remove" "nuke" "status" "state" "logs" "list" "config" "env" "help"
+        "cleanup" "clean" "delete" "remove" "nuke" "status" "state" "logs" "list" "config" "env" "help"
     )
     
     for op in "${valid_operations[@]}"; do
@@ -296,7 +296,7 @@ print_help() {
     echo "  restart           -R, (stops running container and starts it again)"
     echo "  stop|down         -s, (stops the container)"
     echo "  state|status      -S, (shows the container status)"
-    echo "  clean|delete|remove -c, (removes the container and image)"
+    echo "  cleanup|clean|delete|remove -c, (removes the container and image)"
     echo "  list              -l, (detail listing all containers and images)"
     echo "  nuke              -n, (removes all containers and images)"
     echo "  env/config        -e, (shows environment variables and configuration)"
@@ -498,8 +498,8 @@ print_command_help() {
             echo "  ./docker-ops.sh -S"
             echo "  ./docker-ops.sh status nginx-app web-app"
             ;;
-        clean|delete|remove|c)
-            echo "Usage: ./docker-ops.sh clean [options] [CONTAINER_NAME...] [--all]"
+        cleanup|clean|delete|remove|c)
+            echo "Usage: ./docker-ops.sh cleanup [options] [CONTAINER_NAME...] [--all]"
             echo
             echo "Remove containers and images."
             echo
@@ -514,11 +514,11 @@ print_command_help() {
             echo "  -T, --trace             Enable detailed method tracing"
             echo
             echo "Examples:"
-            echo "  ./docker-ops.sh clean nginx-app"
+            echo "  ./docker-ops.sh cleanup nginx-app"
             echo "  ./docker-ops.sh -c nginx-app"
-            echo "  ./docker-ops.sh clean nginx-app web-app db-app"
-            echo "  ./docker-ops.sh clean --all"
-            echo "  ./docker-ops.sh clean all"
+            echo "  ./docker-ops.sh cleanup nginx-app web-app db-app"
+            echo "  ./docker-ops.sh cleanup --all"
+            echo "  ./docker-ops.sh cleanup all"
             ;;
         list|l)
             echo "Usage: ./docker-ops.sh list [RESOURCE_TYPE]"

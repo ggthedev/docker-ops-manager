@@ -878,25 +878,6 @@ cleanup_docker() {
     return 0
 }
 
-# Extract per-container readiness timeout from YAML using yq
-# Extracts a custom readiness timeout value for a specific container from YAML.
-# Looks for x-docker-ops.readiness_timeout in the service configuration.
-#
-# Input:
-#   $1 - yaml_file: Path to the YAML file
-#   $2 - container_name: The name of the container
-# Output: Timeout value in seconds or empty string if not set
-# Example: get_container_readiness_timeout "docker-compose.yml" "web"
-get_container_readiness_timeout() {
-    local yaml_file="$1"
-    local container_name="$2"
-    if command -v yq &> /dev/null; then
-        yq eval ".services.$container_name.x-docker-ops.readiness_timeout // \"\"" "$yaml_file" 2>/dev/null | grep -E '^[0-9]+$' || true
-    else
-        echo ""  # Fallback: not supported without yq
-    fi
-}
-
 # Wait for a container to become ready (healthy or running)
 # Waits for a container to reach a ready state before considering the operation complete.
 # Supports health checks and configurable timeouts.

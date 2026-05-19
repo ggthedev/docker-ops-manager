@@ -3,6 +3,11 @@
 # Start Operation Module
 # Handles container starting operations
 
+# show_container_status() lives in operations/status.sh; pull it in so the
+# two internal callers below resolve when only the start op is dispatched.
+# shellcheck source=status.sh
+source "$SCRIPT_DIR/operations/status.sh"
+
 # =============================================================================
 # FUNCTION: start_container_operation
 # =============================================================================
@@ -447,53 +452,3 @@ start_container_with_options() {
     fi
 }
 
-# =============================================================================
-# FUNCTION: show_container_status
-# =============================================================================
-# Purpose: Display detailed status information for a container
-# Inputs: 
-#   $1 - container_name: Name of the container to show status for
-# Outputs: Formatted container status information to stdout
-# Side Effects: None
-# Return code: 0 if successful, 1 if failed
-# Usage: Called after container operations to show current status
-# Example: show_container_status "my-app"
-# =============================================================================
-show_container_status() {
-    local container_name="$1"
-    
-    trace_enter "show_container_status" "container_name=$container_name" "Display container status"
-    local start_time=$(date +%s.%3N)
-    
-    echo
-    print_section "Container Status"
-    
-    # Get container status
-    local status=$(get_container_status "$container_name")
-    local container_id=$(get_container_id "$container_name")
-    local image=$(get_container_image "$container_name")
-    
-    echo "Name: $container_name"
-    echo "ID: $container_id"
-    echo "Image: $image"
-    echo "Status: $status"
-    
-    # Show ports if running
-    if [[ "$status" == "running" ]]; then
-        local ports=$(docker port "$container_name" 2>/dev/null || echo "No ports exposed")
-        echo "Ports: $ports"
-        
-        # Show basic stats
-        local stats=$(get_container_stats "$container_name" 2>/dev/null || echo "Stats unavailable")
-        if [[ "$stats" != "Stats unavailable" ]]; then
-            echo
-            echo "Resource Usage:"
-            echo "$stats"
-        fi
-    fi
-    
-    echo
-    
-    local duration=$(echo "$(date +%s.%3N) - $start_time" | bc -l 2>/dev/null || echo "0")
-    trace_exit "show_container_status" "0" "Container status displayed" "$duration"
-} 
