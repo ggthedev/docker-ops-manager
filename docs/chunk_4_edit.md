@@ -604,3 +604,271 @@ Tests 1-5 are pure regression / no-side-effect. Tests 6-8 actually run against D
 - `install --force` calls `remove_container "$name" "true"` which itself accepts a force-bool param. This works today but couples install.sh to remove_container's signature. Fine for chunk 4.
 - The new `install_fake_returns_nonzero` smoke test sends `install completely-new-name-that-cannot-possibly-exist` to install, which hits the chunk-2 state-bonus fix branch (`No information found for container 'X'`). If you ever delete that branch, the test should be re-targeted at a different deterministic failure mode.
 - Lint surface dropped −4 incidentally (520 total). Net since baseline: −13. Chunk 5's polish/dedup may add a few more.
+
+---
+
+## Iteration 1 — 2026-05-20 00:25 — Added `.shellcheckrc`
+
+### Feedback received
+
+After chunk 4 wrapped, user observed that `yaml_parser.sh` (and others) still showed many shellcheck warnings. Clarified that the chunks have never targeted lint cleanup — only incidental reductions when code was rewritten anyway. The bulk (480 of 520 = 92%) are mechanical SC2155 occurrences explicitly deferred to TECHNICAL_DEBT.md.
+
+User opted to add a `.shellcheckrc` rather than mechanically sweep — pragmatic: silence the deferred-pattern noise now, fix the underlying patterns as a standalone effort later.
+
+### Changes made
+
+Added `[docker-ops-manager/.shellcheckrc](../.shellcheckrc)` (~50 lines, mostly documentation) disabling four pre-existing-pattern codes:
+
+| Code   | Occurrences | Reason for disable                                                                          |
+|--------|-------------|---------------------------------------------------------------------------------------------|
+| SC2155 | 480         | `local x=$(...)` mechanical sweep deferred — risky under `set -e` without per-site judgment |
+| SC2034 | 20          | False positives: globals declared in main script, used in sourced lib/* + operations/*      |
+| SC2207 | 7           | `arr=($(cmd))` — word-splitting is fine for current call sites; mapfile refactor deferred   |
+| SC1090 | 2           | `source "$DYNAMIC/path"` — operations modules loaded on demand                              |
+
+Each `disable=` line is paired with an inline comment block explaining what, how many, and why deferred. The file ends with a note about which codes are **not** disabled (SC2178/SC2128/SC2188/SC2184/SC2120) and why — they're small-count items that may indicate real bugs and warrant case-by-case judgment.
+
+Critically: this is **suppression, not resolution**. The TECHNICAL_DEBT.md entry in chunk 8 still captures the 509 occurrences as work to do; `.shellcheckrc` is the day-to-day signal-to-noise filter, not a fix.
+
+### Re-verification
+
+| # | Test                            | Command                                                                  | Expected                                  | Result   | Time  |
+|---|---------------------------------|--------------------------------------------------------------------------|-------------------------------------------|----------|-------|
+| 1 | shellcheckrc picked up          | `ls -la docker-ops-manager/.shellcheckrc`                                | exists, ~50 lines                         | PASS     | 00:26 |
+| 2 | full-repo total post-rc         | shellcheck across all 18 tracked .sh files                               | drops from 520 to small number            | **PASS — 11** | 00:26 |
+| 3 | remaining codes are intentional | `... \| grep -oE 'SC[0-9]+' \| sort \| uniq -c \| sort -rn`               | SC2178/SC2128/SC2188/SC2184/SC2120 only   | PASS     | 00:26 |
+| 4 | smoke regression                | `bash tests/smoke.sh`                                                    | still 11 passed, 0 failed                 | (user run) | —   |
+
+### Per-file warning counts (post-rc)
+
+```
+   0  docker-ops.sh
+   0  lib/config.sh
+   1  lib/logging.sh
+   0  lib/state.sh
+   2  lib/yaml_parser.sh
+   0  lib/container_ops.sh
+   0  lib/utils.sh
+   2  lib/tracing.sh
+   0  lib/args_parser.sh
+   2  operations/cleanup.sh
+   0  operations/generate.sh
+   0  operations/install.sh
+   0  operations/list.sh
+   0  operations/logs.sh
+   2  operations/start.sh
+   0  operations/status.sh
+   2  operations/stop.sh
+   0  tests/smoke.sh
+  ----
+  11  TOTAL
+```
+
+11 remaining, broken down: 4 SC2178, 4 SC2128, 1 SC2188, 1 SC2184, 1 SC2120. All worth looking at one day, none chunk-4-blocking.
+
+### Re-handoff
+
+If you commit chunk 4 + this iteration together, suggested message addition:
+
+```
+Adds .shellcheckrc disabling four pre-existing-pattern codes (SC2155,
+SC2034, SC2207, SC1090) as documented day-to-day suppression. The
+underlying 509 occurrences remain captured in TECHNICAL_DEBT.md as
+future cleanup work; .shellcheckrc only filters the noise so real
+warnings (SC2178/SC2128/SC2188/SC2184/SC2120) stay visible.
+```
+
+Or as a follow-up commit if chunk 4 is already pushed:
+
+```
+chore(lint): add .shellcheckrc deferring four mechanical-pattern codes
+
+Disables SC2155 (480), SC2034 (20), SC2207 (7), SC1090 (2) globally
+with inline documentation of occurrence counts and deferral rationale.
+Net visible warnings drop 520 → 11 (all in codes that may indicate
+real bugs and warrant case-by-case judgment). The deferred work is
+still tracked in TECHNICAL_DEBT.md for a future standalone cleanup.
+```
+
+---
+
+## Iteration 2 — 2026-05-20 00:42 — Fixed `container_is_running` + `force_stop_container`
+
+### Feedback received
+
+User ran `./docker-ops.sh --force stop docker-ops-nginx-web` against a container that was already stopped. Saw:
+
+```
+ℹ --force set; using force_stop_container (docker kill)
+[ERROR] [FORCE_STOP] - Command failed with exit code: 1
+[ERROR] [FORCE_STOP] - Error output: Error response from daemon: cannot kill container: ... is not running
+✓ Container 'docker-ops-nginx-web' force stopped successfully    ← false success
+✓ Container 'docker-ops-nginx-web' stopped successfully          ← also false
+```
+
+Two layered bugs surfaced:
+
+1. **`container_is_running` always reported true** — so `stop_container_operation`'s "already-stopped, skip" early exit was never taken when --force was set, and `force_stop_container` got invoked against stopped containers.
+2. **`force_stop_container` printed success even when `docker kill` failed** — its `if [[ $exit_code -eq 0 ]]` branch was always taken (always-success).
+
+Both were the same root cause: the SC2155 pattern that we'd just suppressed in `.shellcheckrc` as "mechanical noise". Ironically, the very check we'd silenced was the one that would have caught these.
+
+### Root cause — the SC2155 trap
+
+```bash
+local result=$(docker ps | grep -q "^name$")    # `local` returns 0
+local exit_code=$?                                # always 0 from local, never from grep
+if [[ $exit_code -eq 0 ]]; then ...               # success branch always taken
+```
+
+Bash's command parsing makes `local x=$(cmd)` a SINGLE command (`local`). The exit status of the line is `local`'s, not `cmd`'s. So `$?` on the next line is always 0 regardless of whether `cmd` succeeded or failed. The success branch becomes unconditional; the failure branch becomes dead code.
+
+### Changes made
+
+[`lib/container_ops.sh container_is_running()`](../lib/container_ops.sh):
+
+```bash
+# before
+local result=$(docker ps --format "table {{.Names}}" | grep -q "^$container_name$")
+local exit_code=$?
+
+# after
+docker ps --format '{{.Names}}' | grep -q "^${container_name}$"
+local exit_code=$?
+```
+
+Bonus tweak: dropped the `result` local entirely (it was dead — grep -q produces no stdout, so `result` was always empty). Also switched format from `table {{.Names}}` to `{{.Names}}` — the former emits a literal `NAMES` header on row 1 which `grep -q "^name$"` would never match but could theoretically false-match a container literally named NAMES.
+
+[`operations/stop.sh force_stop_container()`](../operations/stop.sh):
+
+- Added the same "already-stopped, no-op" guard that `stop_container_operation` has, so force-stop is idempotent.
+- Fixed the SC2155 pattern at line 447 (output capture before exit check).
+- Fixed the same pattern at the `get_container_id` call inside the success branch.
+
+### Re-verification
+
+| # | Test                                                    | Result | Time  |
+|---|---------------------------------------------------------|--------|-------|
+| 1 | `container_is_running` correctness via manual repro     | PASS   | 00:43 |
+| 2 | `force stop` on already-stopped container               | PASS — clean "already stopped" message, no false-success | 00:44 |
+| 3 | smoke regression (11 tests)                             | PASS — 11/0/11 | 00:44 |
+
+---
+
+## Iteration 3 — 2026-05-20 00:50 — Audit + sweep of 41 dangerous SC2155 sites
+
+### Feedback received
+
+User asked the obvious follow-up: "if `container_is_running` and `force_stop_container` had this bug, how many more places have the same pattern?"
+
+Repo-wide audit (awk pattern: `local x=$(...)` followed within 3 lines by `local rc=$?` or `local exit_code=$?`):
+
+```
+lib/container_ops.sh         11
+operations/cleanup.sh         4
+operations/install.sh         3
+operations/list.sh            5
+operations/logs.sh            7
+operations/start.sh           4
+operations/stop.sh            4 (plus the force_stop one fixed in iter 2)
+operations/generate.sh        1
+TOTAL                        40 (+ 2 already fixed)
+```
+
+40 more places where the success/failure branch is always-success. Many user-facing operations affected: every `execute_docker_command` call followed by an exit-code check (stop, start, install, cleanup, generate), every `list_*` call (less critical — read-only), every `show_container_logs` call.
+
+User confirmed: sweep all NOW as iteration 3.
+
+### Changes made
+
+Wrote a small Python script (`/tmp/sc2155-sweep.py`, deleted post-run) that does the mechanical transformation **only** for sites where the next non-blank line is a local variable consuming `$?`. Result: 41 sites converted across 8 files:
+
+| File                              | Sites converted |
+|-----------------------------------|-----------------|
+| `lib/container_ops.sh`            | 13              |
+| `operations/cleanup.sh`           | 4               |
+| `operations/install.sh`           | 3               |
+| `operations/list.sh`              | 5               |
+| `operations/logs.sh`              | 7               |
+| `operations/start.sh`             | 4               |
+| `operations/stop.sh`              | 4               |
+| `operations/generate.sh`          | 1               |
+| **Total**                         | **41**          |
+
+Each transformation:
+
+```bash
+# before
+local x=$(cmd)
+local exit_code=$?
+
+# after
+local x
+x=$(cmd)
+local exit_code=$?
+```
+
+Now `$?` actually captures `cmd`'s exit code instead of `local`'s.
+
+### Re-verification
+
+Post-sweep verification, both with and without `.shellcheckrc`:
+
+| # | Test                                          | Command                                      | Result | Time  |
+|---|-----------------------------------------------|----------------------------------------------|--------|-------|
+| 1 | bash -n on all 8 swept files                  | per-file `bash -n`                           | PASS (8/8) | 00:48 |
+| 2 | dangerous-pattern audit re-run                | awk + grep across all files                  | **0 remaining** | 00:48 |
+| 3 | SC2155 in 8 swept files (post-sweep)          | `shellcheck SC2155 only` per file             | 0 in each | 00:48 |
+| 4 | full-repo total raw (no .shellcheckrc)        | shellcheck across all 18 files               | 475 (was 520; −45) | 00:49 |
+| 5 | full-repo SC2155 specifically (no rc)         | grep SC2155 in shellcheck output             | 435 (was 480; −45) | 00:49 |
+| 6 | smoke regression                              | `bash tests/smoke.sh`                        | PASS — 11/0/11 | 00:50 |
+| 7 | force-stop repro of original bug              | `--force stop docker-ops-nginx-web` on stopped container | PASS — "already stopped", no false-success | 00:50 |
+
+### Why the SC2155 count only dropped 45 (not 480)
+
+The 435 remaining SC2155 occurrences are the **safe variant** — sites where the variable's value is consumed (e.g., `local image=$(get_container_image "$name"); print_info "$image"`), not where `$?` is tested. These have no correctness implication; they're purely cosmetic and tracked in TECHNICAL_DEBT.md.
+
+### `.shellcheckrc` updated
+
+The SC2155 disable block was rewritten to:
+
+- Reduce the claimed occurrence count from 480 → 435.
+- Document the audit-style grep that finds the dangerous variant.
+- Explicitly note that future code should use `local x; x=$(cmd)` for any pattern where `$?` matters.
+
+### Re-handoff
+
+If folding into chunk 4: append to the combined commit message:
+
+```
+Also fixes 41 sites of the SC2155 trap: `local x=$(cmd)` followed by
+`local rc=$?` always-captured 0 from `local`, never from cmd. Result:
+every success/failure branch reading $? was always-success, silently
+swallowing failures across stop/start/install/cleanup/generate/list/
+logs. Surfaced by --force stop on already-stopped containers
+reporting "force stopped successfully" right after docker kill failed.
+
+Sweep was mechanical (auto-script, since deleted): no logic changes,
+only `local x=$(cmd); local rc=$?` -> `local x; x=$(cmd); local rc=$?`
+so $? actually captures cmd's exit. .shellcheckrc updated to document
+the audit and reflect the new (435) safe-only SC2155 count.
+```
+
+Or as a follow-up commit:
+
+```
+fix: sweep 41 sites of the SC2155 trap (`local x=$(cmd); rc=$?`)
+
+`local` always returns 0, so the rc=$? always captured 0 regardless
+of cmd's actual exit. Every success/failure branch reading rc in the
+8 swept files was effectively always-success, silently swallowing
+failures across stop/start/install/cleanup/generate/list/logs.
+
+Surfaced by --force stop on already-stopped containers reporting
+"force stopped successfully" right after docker kill failed.
+
+Mechanical transformation: `local x=$(cmd); local rc=$?` rewritten
+to `local x; x=$(cmd); local rc=$?`. No logic changes. Smoke regression
+remains 11/0/11. .shellcheckrc updated to document the audit and the
+new (435) safe-only SC2155 count.
+```
