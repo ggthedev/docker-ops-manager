@@ -1,7 +1,7 @@
 # Chunk 8 — TECHNICAL_DEBT.md
 
 **Started:**   2026-05-20 (entry)
-**Completed:** YYYY-MM-DD HH:MM   <!-- update once Phase 4 is written -->
+**Completed:** 2026-05-20 (handoff)
 
 ---
 
@@ -80,11 +80,38 @@ Three things explicitly NOT in chunk 8:
 
 ## Phase 2: Execution
 
-> Steps filled in incrementally as content lands.
+### Step 1 — Generate `docs/TECHNICAL_DEBT.md` from outline
 
-### Step 1 — <pending> (HH:MM)
+- Wrote 344 lines covering 11 top-level sections matching the Phase 1 outline.
+- **Trim applied (per user direction)**: cosmetic items merged from three separate entries (`_compose_bin` memoization + trailing-newline YAMLs + help-text `--reinstall`) — kept `--reinstall` and `_compose_bin` as their own small entries (one-liner Next step each); merged only the truly-no-action-needed trailing-newline item into a "Cosmetic items (merged)" subsection. Net: 12 captured entries as planned, no compaction at the cost of actionability.
+- **Phase-2 architecture options**: three options each with Pros/Cons bullet lists. **No recommendation** in the doc per user direction.
+- Entry template tightened from "What / Where / Why deferred / Recommended next step / Audit trail" to "What / Where / Why deferred / Next step / Audit" for compactness — five fields, same shape.
+- Resolved-in-flight items get a strikethrough heading and a "Resolved during execution (audit trail only)" subsection at the end of Section 1, so the cleanup-alias fix (chunk 5 iter 1) is recorded but not actionable. This keeps the audit trail intact without bloating the actionable inventory.
 
-- (to be filled)
+### Step 2 — Validate every relative link
+
+Programmatic check: extracted all `](path)` link targets from the doc, verified each resolves to an existing file or directory.
+
+- 36 unique link targets total (27 to repo files/dirs via `../`, 6 to sibling `chunk_*_edit.md`, 1 to the plan via `../../`, 1 to `.shellcheckrc`, 1 to `.` aka the `docs/` directory itself).
+- **All 36 resolve.** Both `ARG_PARSING_ALGO.md` and `Getopts_Implementation.md` exist in `docs/` (referenced in Section 6.1 as files-that-contradict-each-other).
+- `[`docs/`](.)` in Section 6.3 uses `.` to anchor at the doc's own directory — semantically correct and renders to the parent directory in markdown viewers.
+
+### Step 3 — Verify no code regression
+
+Doc-only chunk; verifications are reproducibility sanity checks:
+
+- `bash -n` on all 18 tracked `.sh` files → all PASS.
+- shellcheck visible (severity=warning) → **11 total, matches chunk-5 baseline exactly**.
+- Smoke regression → **11 passed, 0 failed, total 11.**
+
+No code touched, no regression possible — these confirm the working tree wasn't accidentally perturbed during the writing pass.
+
+<!--
+> **Commit suggestion**
+>
+> Single commit for this chunk; suggested message in Phase 4 below.
+-->
+
 
 ---
 
@@ -92,39 +119,41 @@ Three things explicitly NOT in chunk 8:
 
 ### Agent-run verification (non-destructive)
 
-| # | Test                  | Command                                                                | Expected               | Result    | Time  |
-|---|-----------------------|------------------------------------------------------------------------|------------------------|-----------|-------|
-| 1 | bash -n unaffected    | `bash -n docker-ops.sh lib/*.sh operations/*.sh tests/smoke.sh`        | exit 0 each (no code change) | (pending) | HH:MM |
-| 2 | shellcheck unchanged  | `shellcheck -x --severity=warning docker-ops.sh lib/*.sh operations/*.sh tests/smoke.sh` | 11 visible (chunk-5 baseline) | (pending) | HH:MM |
-| 3 | Markdown internal links | grep for broken `[`...`](`...`)` references in TECHNICAL_DEBT.md     | all targets resolve to real files / anchors | (pending) | HH:MM |
-| 4 | Doc structure check   | count `###` subsection headers per top-level `##` section              | matches Phase 1 outline (10 sections, ~12 captured entries) | (pending) | HH:MM |
+| # | Test                  | Command                                                                                  | Expected                                       | Result   | Time   |
+|---|-----------------------|------------------------------------------------------------------------------------------|------------------------------------------------|----------|--------|
+| 1 | bash -n unaffected    | `bash -n` per file (18 files)                                                            | exit 0 each (doc-only chunk)                    | PASS (18/18) | entry |
+| 2 | shellcheck unchanged  | `shellcheck -x --severity=warning ...` across 18 files                                   | 11 visible (matches chunk-5 baseline)          | **PASS — 11 (unchanged)** | entry |
+| 3 | Smoke regression      | `bash tests/smoke.sh`                                                                    | 11/0/11                                         | **PASS** | entry |
+| 4 | Markdown link sanity  | extract `](path)` from TECHNICAL_DEBT.md; assert each target exists                      | 36 unique link targets, all resolve            | PASS (36/36) | entry |
+| 5 | Doc structure check   | grep `^## ` and per-section `^#### ` counts                                              | 11 top-level sections; 12 captured-entries in Section 1 | PASS (matches Phase 1 outline) | entry |
+| 6 | Doc length sanity     | `wc -l docs/TECHNICAL_DEBT.md`                                                           | 300-700 lines (target range)                   | PASS (344 lines) | entry |
 
 ### User-run tests (please execute and report back)
 
 | # | Test                       | Command                                                                                                                                                              | Expected outcome                                                                                                                                  |
 |---|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1 | smoke regression (sanity)  | `bash docker-ops-manager/tests/smoke.sh`                                                                                                                             | All 11 tests pass; exit 0 — confirms doc-only chunk didn't introduce a stray edit                                                                  |
-| 2 | Read TECHNICAL_DEBT.md     | open `docker-ops-manager/docs/TECHNICAL_DEBT.md` and scan section headers + each "Recommended next step" field                                                       | Every section reads as actionable. Anything that looks vague / un-actionable / wrong gets flagged via `iterate <feedback>`.                       |
-| 3 | Spot-check 2 entries       | pick any 2 "Captured during execution" entries and trace the **Audit trail** link back to its `chunk_<N>_edit.md` source                                            | Links resolve; the originating context matches what the TECHNICAL_DEBT entry summarizes                                                          |
+| 1 | Read TECHNICAL_DEBT.md end-to-end | open `docker-ops-manager/docs/TECHNICAL_DEBT.md` and scan section headers + each "Next step" field                                                            | Every entry reads as actionable. Anything vague, wrong, or missing gets flagged via `iterate <feedback>`.                                          |
+| 2 | Spot-check 2 entries       | pick any 2 "Captured during execution" entries (e.g. 1.2 readiness_timeout wiring, 1.7 SC2155 cosmetic) and follow the **Audit** link back to its source            | Links resolve; the originating context in `chunk_*_edit.md` matches what TECHNICAL_DEBT.md summarizes.                                            |
+| 3 | Architecture options review | read Section 9 (Phase-2 architecture options); confirm pros/cons feel balanced and no recommendation is implicitly editorialized                                  | Three options read as genuine alternatives. No "obviously the right choice" framing in either direction.                                          |
 
 ---
 
 ## Phase 4: Handoff
 
-**Completed:** YYYY-MM-DD HH:MM
+**Completed:** 2026-05-20 (handoff)
 
 ### Files touched
 
-| Path                                                           | Change                                                                                          |
-|----------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| `docker-ops-manager/docs/chunk_8_edit.md`                      | NEW — this doc                                                                                  |
-| `docker-ops-manager/docs/TECHNICAL_DEBT.md`                    | NEW — consolidated tech-debt file (~10 sections, ~12 captured-during-execution entries)         |
-| `.cursor/plans/finalize_docker-ops_mvp_928ad32d.plan.md`       | Plan-first: chunk 8 row → in progress; YAML todo `chunk8TechDebt` → in_progress                 |
+| Path                                                           | Change                                                                                                                                |
+|----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `docker-ops-manager/docs/chunk_8_edit.md`                      | NEW — this doc                                                                                                                        |
+| `docker-ops-manager/docs/TECHNICAL_DEBT.md`                    | NEW — 344-line consolidated tech-debt file (11 top-level sections; 12 captured-during-execution entries; 3 phase-2 architecture options) |
+| `.cursor/plans/finalize_docker-ops_mvp_928ad32d.plan.md`       | Plan-first: chunk 8 row → 🔄 in progress; YAML todo `chunk8TechDebt` → in_progress                                                    |
 
 ### Before moving to chunk 7, please:
 
-1. Read TECHNICAL_DEBT.md — focus on Section 2 (Captured during execution) and Section 10 (Phase-2 architecture options). Those are where chunk 8 adds the most signal.
-2. Run user-run test 1 (smoke regression).
+1. Read TECHNICAL_DEBT.md — focus on Section 1 (Captured during execution, especially 1.1-1.4 correctness items) and Section 9 (Phase-2 architecture options). Those are where chunk 8 adds the most signal.
+2. Run user-run test 1 (read-through) and test 2 (spot-check 2 entries' audit-trail links). Test 3 is the architecture-balance check.
 3. Commit if satisfied. Suggested commit message:
 
    ```
@@ -150,6 +179,9 @@ Three things explicitly NOT in chunk 8:
 
 ### Caveats / known issues
 
-- TECHNICAL_DEBT.md is a snapshot of state at chunk 8 entry. Items fixed in chunks 7 + 9 should get their entries struck through or moved to a "Resolved" section in those chunks' handoffs — not re-edited inline here, to preserve the audit trail.
-- The "Recommended next step" field for each entry is a one-liner — not a design spec. If any item turns into actual work later, it gets its own chunk with its own `chunk_<N>_edit.md`.
-- Phase-2 architecture options remain **undecided** — chunk 8 documents three options with pros/cons but does not advocate for one. Picking one is a separate strategic decision outside the MVP's 12h budget.
+- **TECHNICAL_DEBT.md is a snapshot of state at chunk 8 entry.** Items fixed in chunks 7 + 9 should get their entries struck through or moved to a "Resolved during execution" subsection in those chunks' handoffs — never re-edited inline here, so the audit trail stays intact.
+- **The "Next step" field for each entry is a one-liner.** Not a design spec. If any item turns into actual work later, it gets its own chunk with its own `chunk_<N>_edit.md`.
+- **Phase-2 architecture options remain undecided.** Section 9 documents three options with Pros/Cons but does not advocate for one. Picking one is a separate strategic decision outside the MVP's 12h budget.
+- **Section 6 (Docs reconcile) flags `ARG_PARSING_ALGO.md` vs `Getopts_Implementation.md` as contradicting each other** but does not pick a winner here. The reconciliation is its own potential chunk; chunk 8 only flags the gap.
+- **Section 11 (Cross-references) will need an edit when chunks 7 + 9 land** — specifically the "Out-of-scope" Doxygen entry in Section 10 should move to "done" status, and the CI cross-reference should swap from "pending" to a stable file pointer. Not chunk 8's job to pre-edit.
+- **One link uses `.` to anchor at the docs/ directory itself** (Section 6.3's `[`docs/`](.)`). Renders correctly in GitHub / VSCode / most markdown viewers. If your tool of choice doesn't follow it, the link can be made explicit as `[`docs/`](../docs/)` instead.
