@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#
+# Stand-in for `ps`, used only by tests/contract/run.sh and scripts/check.sh.
+#
+# docker-ops.sh currently ends every run with a sweep that `kill -9`s any
+# process whose command line matches "animation" (lib/utils.sh, tracked as
+# known violation I4 and fixed in plan Phase 0.8). The checks run the tool
+# many times per commit, so until that sweep is gone they must not be able
+# to see, and therefore kill, the developer's real processes.
+#
+# This prints a header and nothing else. Delete it when I4 is fixed.
+echo "USER PID %CPU %MEM VSZ RSS TT STAT STARTED TIME COMMAND"
+exit 0

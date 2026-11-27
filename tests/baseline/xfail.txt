@@ -1,0 +1,52 @@
+# Known-failing list for docker-ops-manager.
+#
+# One line per known violation, tab-separated:
+#
+#   <rule><TAB><subject><TAB><where it gets fixed>
+#
+# - Rule violations (I1 to I8) come from scripts/invariants.sh. The first two
+#   fields must match its output exactly.
+# - Contract tests use the rule name CONTRACT and the test id as the subject.
+#
+# scripts/check.sh is strict in both directions:
+#   - a violation that is NOT listed here fails the check;
+#   - a line here that no longer occurs also fails, until it is removed.
+#
+# Removing a line is always allowed: that is what fixing a bug looks like.
+# Adding a line is a protected change and needs a `Protected-Change:` trailer
+# with the reason. Do not add a line to make a check pass.
+#
+# Recorded 2026-11-27 at commit 974d8e6: 27 rule violations, 5 contract tests.
+
+I4	lib/utils.sh: echo "$orphaned_pids" | xargs -r kill -9 2>/dev/null || true	plan Phase 0.8
+I5	tests/smoke.sh state-isolation	plan Phase 1.2
+I5	tests/test-cycle-execution.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test-trace-file.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test-trace-file.sh destructive: ./docker-ops.sh cleanup --all --trace	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test_args_parser_refactor.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test_config.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test_getopts.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test_help_refactor.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test_no_start_flag.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I5	tests/test_short_options.sh state-isolation	plan Phase 1.2 (fix or archive the ad-hoc probes)
+I6	operations/cleanup.sh test	plan Phases 1 to 4 (scenario tests)
+I6	operations/generate.sh test	plan Phases 1 to 4 (scenario tests)
+I6	operations/install.sh test	plan Phases 1 to 4 (scenario tests)
+I6	operations/list.sh test	plan Phases 1 to 4 (scenario tests)
+I6	operations/logs.sh help	plan Phase 4
+I6	operations/logs.sh test	plan Phases 1 to 4 (scenario tests)
+I6	operations/start.sh test	plan Phases 1 to 4 (scenario tests)
+I6	operations/status.sh help	plan Phase 4
+I6	operations/status.sh test	plan Phases 1 to 4 (scenario tests)
+I6	operations/stop.sh test	plan Phases 1 to 4 (scenario tests)
+I7	lib/utils.sh print_info	plan Phase 0.7
+I7	lib/utils.sh print_success	plan Phase 0.7
+I7	lib/utils.sh print_warning	plan Phase 0.7
+I7	lib/utils.sh print_error	plan Phase 0.7
+I7	lib/utils.sh print_header	plan Phase 0.7
+I7	lib/utils.sh print_section	plan Phase 0.7
+CONTRACT	C-SAFE-1	plan Phase 0.1: `logs -f -n 100 NAME` runs nuke --force (audit C1)
+CONTRACT	C-SAFE-2	plan Phase 0.1: `help -c` cleans the last container (audit C6)
+CONTRACT	C-SAFE-3	plan Phase 0.2: `cleanup NAME` removes the last container instead (audit C2)
+CONTRACT	C-SAFE-4	plan Phase 0.3: `cleanup all` wipes the host with no prompt (audit C4)
+CONTRACT	C-SAFE-5	plan Phase 0.3: `nuke --force` runs without a terminal (audit C4)

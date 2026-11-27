@@ -1,0 +1,28 @@
+Usage: ./docker-ops.sh [COMMAND] [OPTIONS] [ARGUMENTS]
+
+Commands:
+  generate|install  -g, (generates the image, generates container, but does not start it)
+  update/refresh    -U, (stops if needed, deletes container/image, regenerates image/container)
+  start|run|up      -r, (starts the container, image must be generated and container must exist)
+  restart           -R, (stops running container and starts it again)
+  stop|down         -s, (stops the container)
+  state|status      -S, (shows the container status)
+  cleanup|clean|delete|remove -c, (removes the container and image)
+  list              -l, (detail listing all containers and images)
+  nuke              -n, (removes all containers and images)
+  env/config        -e, (shows environment variables and configuration)
+  logs              -L (shows container logs)
+
+Options:
+  --help, -h        (shows this help message)
+  --version, -v     (shows the version of the tool)
+  --timeout, -t     (sets the timeout duration)
+  --force, -f       (forces the action)
+  --no-start        (create container without starting it - generate/install only)
+  --yaml, -y        (specifies YAML file for generate operation)
+  --log-level, -d   (sets log level: DEBUG, INFO, WARN, ERROR)
+  --trace, -T       (enables detailed method tracing)
+
+For help on a command: ./docker-ops.sh help [COMMAND]
+For examples: ./docker-ops.sh help examples
+For more information: visit https://github.com/ggthedev/docker-ops-manager

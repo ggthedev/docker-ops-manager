@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+#
+# Recording stand-in for the `docker` CLI, used only by tests/contract/run.sh.
+#
+# It never talks to a Docker daemon. It appends every invocation to
+# $DOPSX_STUB_DIR/calls.log and answers the few queries docker-ops.sh makes
+# from two plain files the test seeds:
+#
+#   $DOPSX_STUB_DIR/containers   every "existing" container, one name per line
+#   $DOPSX_STUB_DIR/running      the subset that is "running"
+#
+# `stop`, `kill` and `rm` update those files, so a command that removes a
+# container really does make it disappear from later `ps` output.
+#
+# The contract tests assert on calls.log: which destructive commands were
+# issued, and against which names.
+
+set -u
+
+dir="${DOPSX_STUB_DIR:?DOPSX_STUB_DIR must be set by the contract harness}"
+printf '%s\n' "$*" >> "$dir/calls.log"
+
+containers="$dir/containers"
+running="$dir/running"
+touch "$containers" "$running"
+
+# Remove every name given as an argument from a list file.
+_drop() {
+    local file="$1"; shift
+    local name tmp
+    for name in "$@"; do
+        [[ "$name" == -* ]] && continue
+        tmp=$(mktemp "$dir/list.XXXXXX")
+        grep -vxF -- "$name" "$file" > "$tmp" || true
+        mv "$tmp" "$file"
+    done
+}
+
+_has_flag() {
+    local want="$1"; shift
+    local a
+    for a in "$@"; do [[ "$a" == "$want" ]] && return 0; done
+    return 1
+}
+
+cmd="${1:-}"
+[[ $# -gt 0 ]] && shift
+
+# `docker container <sub> ...` behaves like `docker <sub> ...` for our purposes.
+if [[ "$cmd" == "container" ]]; then
+    cmd="${1:-}"
+    [[ $# -gt 0 ]] && shift
+fi
+
+case "$cmd" in
+    info)
+        echo "Server Version: 0.0.0-contract-stub"
+        ;;
+    version|--version)
+        echo "Docker version 0.0.0-contract-stub"
+        ;;
+    compose)
+        if [[ "${1:-}" == "version" ]]; then
+            echo "Docker Compose version v0.0.0-contract-stub"
+        fi
+        ;;
+    ps)
+        if _has_flag -a "$@" || _has_flag --all "$@"; then
+            cat "$containers"
+        else
+            cat "$running"
+        fi
+        ;;
+    inspect)
+        # Succeeds only for a known container; prints a minimal record.
+        target=""
+        skip_next=false
+        for a in "$@"; do
+            if $skip_next; then skip_next=false; continue; fi
+            case "$a" in
+                -f|--format|--type) skip_next=true ;;
+                -*) ;;
+                *) target="$a" ;;
+            esac
+        done
+        if [[ -n "$target" ]] && grep -qxF -- "$target" "$containers"; then
+            state="exited"
+            grep -qxF -- "$target" "$running" && state="running"
+            printf '[{"Id":"%s","Name":"/%s","State":{"Status":"%s"}}]\n' "$target" "$target" "$state"
+        else
+            echo "Error: No such object: $target" >&2
+            exit 1
+        fi
+        ;;
+    stop|kill)
+        _drop "$running" "$@"
+        ;;
+    rm)
+        _drop "$running" "$@"
+        _drop "$containers" "$@"
+        ;;
+    images|image|volume|network|system|rmi|logs|stats|start|restart|pull|run|create|exec)
+        # Recorded above; nothing to print.
+        ;;
+    *)
+        ;;
+esac
+
+exit 0
