@@ -1,0 +1,81 @@
+# Runs the same gate that the git hooks run locally (scripts/check.sh), where
+# it cannot be skipped. See AGENTS.md and docs/LLM_GUARDRAILS_PROPOSAL.md.
+name: check
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: full gate (Linux, with Docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit-policy check walks history back to tests/baseline/policy-base.
+          fetch-depth: 0
+
+      - name: Install the pinned shellcheck
+        run: |
+          .github/scripts/install-shellcheck.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Tool versions
+        run: |
+          bash --version | head -1
+          shellcheck --version | sed -n '2p'
+          jq --version
+          yq --version
+          docker --version
+          docker compose version
+
+      - name: Commit policy (subject, Agent trailer, protected paths)
+        run: scripts/git-policy.sh range
+
+      - name: Full gate
+        run: scripts/check.sh full
+
+  macos:
+    name: fast gate (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install bash 4+, GNU timeout, jq and yq
+        run: |
+          for formula in bash coreutils jq yq; do
+            brew list "$formula" >/dev/null 2>&1 || brew install "$formula"
+          done
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pinned shellcheck
+        run: |
+          .github/scripts/install-shellcheck.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Tool versions
+        run: |
+          bash --version | head -1
+          shellcheck --version | sed -n '2p'
+          jq --version
+          yq --version
+          command -v timeout || command -v gtimeout
+
+      # Hosted macOS runners have no Docker daemon, so only the fast gate runs
+      # here. It needs none: the contract tests use a stand-in for docker.
+      - name: Fast gate
+        run: scripts/check.sh fast
