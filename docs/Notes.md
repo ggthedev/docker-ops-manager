@@ -857,14 +857,93 @@ Shellcheck baseline for the ratchet: 0 errors, 12 warnings.
 
 Before rebuilding my Docker command-line tool, I got its history in order. Half a year of changes had never been saved to version control, and the work had passed between two different AI coding assistants with no record of which one did what. I checked every branch to confirm where the newest code was, saved everything as one clean snapshot, and started a fresh branch for the rebuild. I then worked through a dozen questions about how I actually use the tool, which changed the plan in several places: it will keep two configuration formats instead of one, and it will be able to write configuration files for me. Finally, because I expect to use several AI assistants on this code, I designed a set of safeguards that apply to all of them equally: one shared rulebook, one automated check that runs both on my machine and on GitHub, and a log of what each assistant did. I tested each proposed rule against the current code so I know exactly which problems it will catch.
 
-### To fill in as Phase G lands
+### Since built
 
-- Built the guardrail system in __ days; the break-it-on-purpose drill rejected __/8 seeded regressions.
-- __ AI tools completed real tasks under the same checks with no guardrail bypass.
-- Known-failing rules reduced from 4 to __; shellcheck warnings from 12 to __.
+Phase G was built the same day; the measured results and updated bullets are in the next section, "Phase G: Guardrails Built and Proven".
 
 ## References
 
 - [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md): the guardrail design, measurements and open questions.
 - [`DAILY_DRIVER_PLAN.md`](DAILY_DRIVER_PLAN.md) §3.1: the confirmed decisions; Phase G and Phase 4b.
 - [`agent-log/2026-11-27_claude-code_claude-fable-5-2.md`](agent-log/2026-11-27_claude-code_claude-fable-5-2.md): every action taken in this session.
+
+---
+
+# Phase G: Guardrails Built and Proven (2026-11-27)
+
+## Problem Statement
+
+The guardrail design was approved, with six decisions from the owner. It had to exist and be shown to work before any of the tool's code was touched, because the rework will change most of that code and more than one AI tool may do the changing.
+
+One requirement made this harder than usual: the most important behaviours to protect are the dangerous ones (`nuke`, `cleanup all`), and those cannot be run against a real Docker daemon to test them.
+
+## Approach
+
+- **Made the dangerous commands testable.** A small recording stand-in for the `docker` command goes first on the tool's PATH. The tool runs for real, but every Docker call lands in a log file instead of a daemon. Tests then assert on what the tool tried to do. Three independent safeguards keep a real daemon out of reach: the stand-in, a `DOCKER_HOST` pointing at a socket that doesn't exist, and a check that refuses to start if `docker` resolves to anything else.
+- **Wrote one gate script** that people, AI tools, git hooks and CI all run.
+- **Recorded what is already broken, one line per defect**, so the gate can stay strict from day one: anything new fails, and anything fixed must be struck off the list.
+- **Tested the guardrails themselves** by making eleven deliberately bad changes and confirming each was refused.
+
+## Results
+
+| What | Result |
+|---|---|
+| Gate run time | 9 s without Docker, 13 s with. The first version took 38 s; linting in parallel fixed it. |
+| Repo rules | 8 rules. 4 pass. The other 4 have 27 existing violations, each listed with the phase that fixes it. |
+| Contract tests | 10. 5 pass. 5 fail and reproduce known destructive bugs, safely, on every run. |
+| Tests in total | 21, up from 11 |
+| CI | Green on the first run, on Linux (full gate, with Docker) and macOS (fast gate). Same numbers as on the Mac. |
+| Drill | 8 of 8 kinds of bad change rejected (11 attempts in all), plus a control change correctly accepted |
+| Attribution | 8 of 8 new commits name the tool and model that made them; 0 of 41 did before |
+
+The five failing safety tests now demonstrate, in under ten seconds and without any risk, the bugs the audit had to find by hand:
+
+| Test | What the tool does today |
+|---|---|
+| C-SAFE-1 | `logs -f -n 100 NAME` runs `nuke --force` |
+| C-SAFE-2 | `help -c` removes the last container the tool touched |
+| C-SAFE-3 | `cleanup NAME` removes a different container |
+| C-SAFE-4 | `cleanup all` wipes the host with no prompt |
+| C-SAFE-5 | `nuke --force` runs with no terminal attached |
+
+### What the guardrails don't cover yet
+
+- **`main` is not protected locally.** The hooks are files in the repo, and `main` doesn't contain them until this branch is merged. Branch protection on GitHub still has to be switched on by the owner.
+- **No second AI tool has been tried under them yet.**
+- **Coverage is thin.** No test creates a real container; that is Phase 1.
+
+## Lessons Learned
+
+1. **A fake for the dangerous dependency turns "too risky to test" into "tested on every commit".** The stand-in is about 100 lines.
+2. **Tests that assert "nothing bad happened" pass when nothing happens at all.** A Linux rehearsal without `jq` made every safety test "pass" because the tool could not start. The harness now runs a canary first.
+3. **List known failures individually, not by category.** A category-level exemption would have let a second process-killing sweep hide behind the first. The drill tested exactly that.
+4. **A check nobody waits for is a check nobody skips.** Getting the gate from 38 s to 9 s mattered as much as what it checks.
+5. **Version-controlled hooks only protect branches that contain them.** The drill found this; the design document had missed it.
+6. **Checking your own guardrails finds real things.** The drill and the rehearsal each exposed a gap that review had not.
+
+## Resume-ready Highlights
+
+> Everything below is measured and recorded in the action log. "Rejected 8 of 8" refers to the eight kinds of seeded regression in the design; eleven attempts were made in all.
+
+### Direct (paste-ready bullets)
+
+- **Built** a tool-agnostic guardrail system for AI-assisted development on a 12.5k-line Bash CLI: one shared instruction file for six coding agents, one gate script run identically by git hooks and CI, eight repository-specific static rules, ratcheted lint and test baselines, and mandatory per-commit tool and model attribution.
+- **Made destructive commands safely testable** by running the CLI against a recording stand-in for the Docker client, turning five manually discovered data-loss bugs into automated contract tests that run in under 10 seconds with no daemon.
+- **Proved the guardrails** with a break-it-on-purpose drill: all 8 classes of seeded regression (11 attempts) were rejected by pre-commit hooks, commit-message policy or CI, including a commit pushed with local hooks bypassed.
+- **Cut the pre-commit gate from 38 s to 9 s** by parallelising static analysis, and got a first-run green CI pipeline on both Linux (with Docker) and macOS.
+- **Catalogued 32 existing defects** (27 rule violations, 5 failing safety tests) in a strict known-failing list, so new regressions fail immediately and every later fix is measured.
+
+### Plain-language version
+
+I expect to use several AI coding assistants on my Docker tool, so before changing any of its code I built a safety net that treats all of them the same. Every change, whoever makes it, has to pass one automated check that runs on my machine and again on GitHub, where it can't be skipped. The hardest part was that the tool's most dangerous commands wipe everything in Docker, so they couldn't be tested for real. I solved that by giving the tool a fake Docker to talk to, one that only writes down what it was asked to do. That let me turn five serious bugs I had earlier found by hand into tests that run in seconds. Then I tried to break my own safety net eleven different ways, including going around it entirely, and it caught every one.
+
+### To fill in as later phases land
+
+- Known-failing list reduced from 32 entries to __.
+- __ AI tools completed real tasks under the same checks with no guardrail bypass.
+
+## References
+
+- [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md): design, measurements, drill results, and what changed between the proposal and the build.
+- [`../AGENTS.md`](../AGENTS.md): the rules every tool follows.
+- [`agent-log/2026-11-27_claude-code_claude-fable-5-2.md`](agent-log/2026-11-27_claude-code_claude-fable-5-2.md): every action, including the CI run numbers.

@@ -1,7 +1,7 @@
 # Daily-Driver Plan — docker-ops-manager
 
 **Created:** 2026-11-27
-**Status:** use intent confirmed with the user on 2026-11-27 (§3.1). No code phase has started. The pre-rework snapshot is commit `974d8e6`; the rework branch is `rework-claude-fable-5-2`.
+**Status:** Phase G (guardrails) is done as of 2026-11-27; progress is tracked in §8. No change has yet been made to the tool's own code. The pre-rework snapshot is commit `974d8e6`; the rework branch is `rework-claude-fable-5-2`. Use intent was confirmed with the user on 2026-11-27 (§3.1).
 **Supersedes:** the remaining chunks (7, 9) of `.cursor/plans/finalize_docker-ops_mvp_928ad32d.plan.md`, and `docs/FUTURE_ROADMAP.md` phases 1–3.
 **Evidence base:**
 - [`brittle-areas-27-11-26.md`](brittle-areas-27-11-26.md): live-Docker behaviour.
@@ -30,7 +30,7 @@
 
 | Phase | Goal | Effort | Gate |
 |---|---|---|---|
-| G | Guardrails: no AI tool can quietly break the code (added 2026-11-27) | 1–1.5 d | The break-it-on-purpose drill rejects every seeded regression |
+| G | Guardrails: no AI tool can quietly break the code (added 2026-11-27). **Done.** | 1–1.5 d estimated; one session | The break-it-on-purpose drill rejects every seeded regression: 8 of 8 |
 | 0 | Nothing can destroy what you didn't name | 0.5–1 d | Scenario tests S-SAFE-* green |
 | 1 | Test harness + honest docs for the dangerous bits | 0.5 d | `tests/scenarios.sh` runs; README warnings fixed |
 | 2 | Re-core Compose at project level, with folder and registry targeting | 2.5–3.5 d | All `examples/*.yml` up/down cleanly from any cwd |
@@ -137,7 +137,7 @@ Each phase runs on the existing chunk process: a `chunk_N_edit.md` per phase and
 
 ### Phase G — Guardrails for AI coding tools (1–1.5 days) — *before any refactor*
 
-Added 2026-11-27. The full design, with the reasons and the open questions, is in [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md). It is **proposed and awaiting review**; nothing is installed.
+Added 2026-11-27, approved by the user and **built the same day**. The design, the measurements and the drill results are in [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md). Day-to-day rules for anyone working in the repo are in [`../AGENTS.md`](../AGENTS.md).
 
 | Step | Work |
 |---|---|
@@ -148,7 +148,8 @@ Added 2026-11-27. The full design, with the reasons and the open questions, is i
 | G5 | Contract-test skeleton, with today's known bugs on a known-failing list that each later phase shrinks |
 | G6 | A drill that makes eight deliberate bad changes and confirms each is rejected |
 
-**Exit criteria:** the drill rejects every seeded regression, and the results are recorded in the action log.
+**Exit criteria:** the drill rejects every seeded regression, and the results are recorded in the action log. **Met:** 8 of 8 rejected, a control change accepted, CI green on Linux and macOS.
+**Left over:** branch protection on `main` (the user sets it in GitHub); merging the guardrails into `main`, since until then the local hooks don't cover a checkout of `main`; and a trial of a second AI tool under the guardrails.
 **Why first:** the rework changes most of the code, possibly with more than one AI tool. The checks need to exist before that starts, and the known-failing list gives each later fix a measured before and after.
 **Note on a baseline:** the shellcheck ratchet starts at 12 warnings (`shellcheck -x --severity=warning`, v0.11.0, at `974d8e6`). §8.1 lists 14 from an earlier run with a different invocation; the check script's command is the one that counts from here on.
 
@@ -516,7 +517,15 @@ Four Claude Code subagents support the work. They advise and write documentation
 
 ## 8. Plan maintenance
 
-- **Progress:** add a progress table here (Phase | Status | chunk doc | gate result), maintained by comlog. Mark the old MVP plan "superseded by docs/DAILY_DRIVER_PLAN.md" in its header; don't delete it, since its chunk logs are the audit trail.
+- **Progress:**
+
+  | Phase | Status | Record | Gate result |
+  |---|---|---|---|
+  | G | Done 2026-11-27 | [`agent-log/2026-11-27_claude-code_claude-fable-5-2.md`](agent-log/2026-11-27_claude-code_claude-fable-5-2.md), [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md) | Drill 8/8 rejected; `scripts/check.sh full` passes locally and in CI |
+  | 0 | Not started | — | — |
+  | 1 to 6, 4b | Not started | — | — |
+
+  Mark the old MVP plan "superseded by docs/DAILY_DRIVER_PLAN.md" in its header; don't delete it, since its chunk logs are the audit trail.
 - **Recurring tasks (`Tasks.md`):** the brittle-areas report and coverage report continue on each recurring run. From Phase 1 on, coverage comes from `scenarios.sh` + smoke (the `PS4` method), and the brittle report gains a scenario pass/fail column.
 - **Version:** `SCRIPT_VERSION` → `2.0.0-dev` at Phase 0, and `2.0.0` when Phase 5 passes.
 - **Who did what:** every agent-made commit carries an `Agent: <tool>/<model>` trailer, and each working session leaves a log with a handoff note in [`agent-log/`](agent-log/README.md). A new session, with any tool, starts from the newest log.
@@ -543,6 +552,10 @@ The baseline was measured live on 2026-11-27 (macOS 13, Docker Desktop, Compose 
 | README claims contradicted by code (☠ = harmful) | ~25 (5 ☠) | 0 | — |
 | Code size (entry + lib + operations) | ~12.5k lines | ~8.7k (≈ −30%) | — |
 | Automated tests that create a real container | 0 | ≥ 20 scenarios | — |
+| Known rule violations (`tests/baseline/xfail.txt`, rules I4 to I7) | 27 | 0 | — |
+| Known-failing safety contract tests (C-SAFE-1 to C-SAFE-5) | 5 of 7 safety tests fail | 0 fail | — |
+| Seeded regressions rejected by the guardrails (drill) | no guardrails | all | **8 of 8** (2026-11-27) |
+| Commits that name the tool and model that made them | 0 of 41 | every commit after `974d8e6` | **8 of 8** so far, enforced by hook and CI |
 
 ## 9. Risks
 
