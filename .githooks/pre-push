@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Runs before every push: refuse direct pushes to main, then run the full gate.
+root=$(git rev-parse --show-toplevel) || exit 1
+
+# git feeds one line per ref being pushed: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+    if [[ "$remote_ref" == "refs/heads/main" && "${DOCKER_OPS_ALLOW_MAIN_PUSH:-0}" != "1" ]]; then
+        echo "pre-push: direct pushes to 'main' are refused. Open a pull request instead."
+        echo "          (the repository owner can override with DOCKER_OPS_ALLOW_MAIN_PUSH=1)"
+        exit 1
+    fi
+done
+
+exec "$root/scripts/check.sh" full < /dev/null

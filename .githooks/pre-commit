@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs before every commit: refuse commits on main, then run the fast gate.
+# Switched on per clone by scripts/setup-dev.sh. CI repeats these checks, so
+# skipping this hook only postpones the result.
+root=$(git rev-parse --show-toplevel) || exit 1
+"$root/scripts/git-policy.sh" pre-commit || exit 1
+exec "$root/scripts/check.sh" fast

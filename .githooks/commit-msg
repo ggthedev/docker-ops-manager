@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Checks the commit message: Conventional Commit subject, an `Agent:` trailer,
+# and a `Protected-Change:` trailer when the guardrails themselves are touched.
+root=$(git rev-parse --show-toplevel) || exit 1
+exec "$root/scripts/git-policy.sh" commit-msg "$1"
