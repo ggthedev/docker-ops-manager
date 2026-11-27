@@ -752,3 +752,119 @@ Most per-container verbs go through `handle_container_operation(op, module, sing
 3. **Readiness only short-circuits on `healthy`** — anything without a healthcheck waits the full timeout.
 4. **Compose is re-implemented per service in `/tmp`** — relative paths, project names, networks, and container names all follow from that.
 5. **State is a racy, name-keyed JSON file treated as truth**, rewritten on every exit; `last_container` silently becomes the default target.
+
+---
+
+# Rework Kickoff: Consolidation, Use-Intent Capture & Multi-LLM Guardrails (2026-11-27)
+
+## Problem Statement
+
+Three things stood between the audit and starting the rework:
+
+1. **The work was not in git.** Six months of changes sat uncommitted on the `claude` branch: the May audit, the removal of a dead test suite, and all of the November review documents.
+2. **The plan was built on guesses about how the tool would be used.** Five decisions were still open, and some of my recommendations turned out to be wrong for the actual intent.
+3. **The code has already changed hands between AI tools, with no record.** Chunks 0–4 were done on a `cursor` branch and the rest on `claude`, on the same working copy. None of the 41 commits says which tool or model wrote it. More tools (Codex CLI, Gemini CLI, agy, GitHub Copilot) may work on it next.
+
+## Approach
+
+- **Verified which branch holds the newest code before touching anything.** Compared branches by ancestry, not by date alone, and checked the remote.
+- **Reconstructed the project timeline** from git first-add commits and file timestamps, to see what was written when and under which tool.
+- **Asked 12 questions in three rounds** about the real workload, how targets should be chosen, which containers the tool may touch, where it will run, how YAML generation should work, and how strictly AI tools should be policed.
+- **Snapshotted everything in one commit**, after checking syntax on all scripts and running the smoke suite against isolated state.
+- **Designed, but did not install, a guardrail system** that works the same for any AI tool, and measured each proposed rule against today's code.
+- **Started an action log** so that work done outside git (Docker commands, test runs, decisions, retractions) is recorded per session.
+
+## Results
+
+### Branch audit
+
+| Branch | Last commit | Behind `claude` | Pushed |
+|---|---|---|---|
+| `claude` | 2026-05-20 | — | No |
+| `cursor` | 2026-05-20 | 5 commits | No |
+| `develop` | 2025-07-28 | 21 commits | Partly (remote is 2 behind local) |
+| `argument-parsing` | 2025-07-19 | 26 commits | Merged via PR #1 |
+| `main` | 2025-07-18 | 34 commits | Yes |
+
+Every branch is an ancestor of `claude`, so nothing had diverged and nothing needed merging. The newest commit that touches code is `2855f71`.
+
+### Consolidation
+
+- Commit **`974d8e6`** on `claude`: 20 files, 2,053 lines added, 3,534 removed. No change to `docker-ops.sh`, `lib/` or `operations/`.
+- Pre-commit checks: `bash -n` clean on 30 scripts; smoke 11/11 in 5 s with isolated state; the real state file untouched.
+- Added the repo's first `.gitignore`.
+- Rework branch **`rework-claude-fable-5-2`** created from that commit.
+
+### Use intent (what changed in the plan)
+
+| I had assumed | The actual intent | Consequence |
+|---|---|---|
+| Remove the custom YAML format | Keep both formats | Translate the custom format to Compose, so there is still one execution path |
+| Freeze the interactive menu | Generation is a core feature: wizard, one-line flags, presets, export | New generator phase; the generator writes YAML only and never runs Docker |
+| Keep "last container" as the default target, with a printed notice | Explicit name, else the current folder's project, else an error; plus a registry of named projects | "Last container" is no longer a default anywhere |
+| Named targets may be anything on the host | Only tool-created containers for now; any container later | Unmanaged targets are refused until a config switch allows them |
+| Local development only | macOS and CI now; Linux servers and production as goals to work towards | Linux compatibility from the start; production stays unclaimed until its preconditions are met |
+| User runs all git | Agent may commit on its own branch when asked; never on `main`, never merges | Git protocol written into the guardrails |
+
+The estimate moved from 8–11 days over 7 phases to 12–16 days over 9 phases.
+
+### Guardrails (proposed, awaiting review)
+
+Full design: [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md). In short:
+
+- **One instruction file** (`AGENTS.md`) with one-line pointer files for tools that read a different name.
+- **One check script** (`scripts/check.sh`) that every tool, every git hook and CI all run. It includes eight repo-specific rules, ratchets (lint warnings may only fall, test count may only rise), and contract tests with protected golden files.
+- **Three enforcement points:** local git hooks, GitHub Actions, and the user as the only one who merges.
+- **Isolation and attribution:** one branch per tool and model, and an `Agent:` trailer on every commit.
+- **Action logs with a handoff note**, so a new tool can pick up where the last one stopped.
+
+Measured against today's code, 3 of the 7 code rules already pass and 4 fail. Each failing rule maps to a known defect and a phase that fixes it:
+
+| Rule | Today | Fixed in |
+|---|---|---|
+| One exit trap, correctly placed | Pass | — |
+| No direct `docker compose` calls | Pass | — |
+| No `local x=$(…)` followed by `$?` | Pass | — |
+| No process killing by name pattern | Fail | Phase 0.8 |
+| Tests isolate their own state | Fail | Phase 1.2 |
+| Every verb has help and a real test | Fail | Phases 1–4 |
+| Helper output goes to stderr | Fail | Phase 0.7 |
+
+Shellcheck baseline for the ratchet: 0 errors, 12 warnings.
+
+## Lessons Learned
+
+1. **Ask about intent before recommending removals.** Two of my five recommendations (remove the custom format, freeze the menu) were the opposite of what the tool is for.
+2. **Ancestry answers "which branch is newest" better than dates.** A single `merge-base --is-ancestor` check per branch showed there was nothing to merge.
+3. **Instruction files don't protect code; checks do.** Each AI tool reads a different file and any of them can ignore it. The same script run by hooks and CI is what holds.
+4. **Local hooks are a speed bump.** Every tool on the machine acts with the owner's credentials, so the real stops are CI, which can't be skipped, and a human merge.
+5. **Put the model in the branch name and the effort in the commit trailer.** The model changed mid-session during this very work, and effort can change at any time.
+6. **File timestamps mislead after a checkout.** Most docs showed the same birth minute; the git first-add commit gave the real dates.
+
+## Resume-ready Highlights
+
+> Only completed work is stated as done. The guardrail system is designed and measured, not yet built; say "designed" until Phase G lands, then use the fill-in lines.
+
+### Direct (paste-ready bullets)
+
+- **Consolidated** six months of uncommitted work on a 12.5k-line Bash CLI into a single verified snapshot (20 files, +2,053/−3,534 lines) after auditing five branches by ancestry and confirming a single linear history with nothing to merge.
+- **Ran** a structured 12-question requirements review that overturned two planned scope cuts, added a project registry and a four-mode YAML generator to scope, and re-based the delivery estimate from 8–11 to 12–16 days.
+- **Designed** a tool-agnostic guardrail system for AI-assisted development across five coding agents (Claude Code, Codex CLI, Gemini CLI, agy, GitHub Copilot): one shared instruction file, one check script run identically by git hooks and CI, ratcheted lint and test baselines, protected golden-file contract tests, and per-commit tool and model attribution.
+- **Measured** eight proposed repository rules against the live codebase before adoption (3 passing, 4 failing, 1 not yet applicable; each failing rule traced to a known defect and a fix phase), giving every later fix a recorded before and after.
+- **Introduced** per-session action logs with handoff notes, so work can move between AI tools and models without loss of context or accountability.
+
+### Plain-language version
+
+Before rebuilding my Docker command-line tool, I got its history in order. Half a year of changes had never been saved to version control, and the work had passed between two different AI coding assistants with no record of which one did what. I checked every branch to confirm where the newest code was, saved everything as one clean snapshot, and started a fresh branch for the rebuild. I then worked through a dozen questions about how I actually use the tool, which changed the plan in several places: it will keep two configuration formats instead of one, and it will be able to write configuration files for me. Finally, because I expect to use several AI assistants on this code, I designed a set of safeguards that apply to all of them equally: one shared rulebook, one automated check that runs both on my machine and on GitHub, and a log of what each assistant did. I tested each proposed rule against the current code so I know exactly which problems it will catch.
+
+### To fill in as Phase G lands
+
+- Built the guardrail system in __ days; the break-it-on-purpose drill rejected __/8 seeded regressions.
+- __ AI tools completed real tasks under the same checks with no guardrail bypass.
+- Known-failing rules reduced from 4 to __; shellcheck warnings from 12 to __.
+
+## References
+
+- [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md): the guardrail design, measurements and open questions.
+- [`DAILY_DRIVER_PLAN.md`](DAILY_DRIVER_PLAN.md) §3.1: the confirmed decisions; Phase G and Phase 4b.
+- [`agent-log/2026-11-27_claude-code_claude-fable-5-2.md`](agent-log/2026-11-27_claude-code_claude-fable-5-2.md): every action taken in this session.

@@ -1,7 +1,7 @@
 # Daily-Driver Plan — docker-ops-manager
 
 **Created:** 2026-11-27
-**Status:** proposed. Nothing in this plan has been executed.
+**Status:** use intent confirmed with the user on 2026-11-27 (§3.1). No code phase has started. The pre-rework snapshot is commit `974d8e6`; the rework branch is `rework-claude-fable-5-2`.
 **Supersedes:** the remaining chunks (7, 9) of `.cursor/plans/finalize_docker-ops_mvp_928ad32d.plan.md`, and `docs/FUTURE_ROADMAP.md` phases 1–3.
 **Evidence base:**
 - [`brittle-areas-27-11-26.md`](brittle-areas-27-11-26.md): live-Docker behaviour.
@@ -19,23 +19,26 @@
   4. A racy JSON state file is treated as a source of truth.
   5. The arg parser accepts conflicting operations.
 - **Strategy:** make it a **thin, safe convenience layer over `docker` and `docker compose`**, not a re-implementation of them. Stay in Bash. Delete more than you write.
-- **Size:** about 8–11 focused working days across 7 phases. Phase 0 (safety) is half a day to a day and must come first.
-- **Reuse:** about 58% of today's 12.5k code lines are retained (25% almost unchanged, 33% reworked). About 30% is replaced by roughly 720 new lines, and about 11% is deleted or frozen (§5).
+- **Size:** about 12–16 focused working days across 9 phases. The original estimate was 8–11 days over 7 phases; the 2026-11-27 decisions (§3.1) added a guardrails phase, a YAML generator phase and a project registry. Phase G (guardrails) comes first, then Phase 0 (safety), at half a day to a day.
+- **Reuse:** about 58% of today's 12.5k code lines are retained (25% almost unchanged, 33% reworked). About 30% is replaced by roughly 720 new lines, and about 11% is deleted or frozen (§5). These shares predate the 2026-11-27 decisions, which keep more code: the custom-YAML parser and the interactive menu are now reworked instead of removed or frozen. Treat 58% as a floor and re-estimate at the end of Phase 2.
 - **Fit:**
   - Local development: a good fit once phases 0–4 are done.
   - CI: a conditional fit, as a thin up/wait/down helper only.
   - Production: not recommended, even after the plan (§6).
+  - Agreed staging (2026-11-27): macOS and CI are the targets now. Linux servers, then production, are goals to work towards and are not claimed until the preconditions in §6.1 are met.
 - **Four helper agents** (comlog, design-doc generator, notes taker, Q&A handler) run alongside the work (§7). Ready-to-use definitions are in Appendix A.
 
 | Phase | Goal | Effort | Gate |
 |---|---|---|---|
+| G | Guardrails: no AI tool can quietly break the code (added 2026-11-27) | 1–1.5 d | The break-it-on-purpose drill rejects every seeded regression |
 | 0 | Nothing can destroy what you didn't name | 0.5–1 d | Scenario tests S-SAFE-* green |
 | 1 | Test harness + honest docs for the dangerous bits | 0.5 d | `tests/scenarios.sh` runs; README warnings fixed |
-| 2 | Re-core Compose at project level | 2–3 d | All `examples/*.yml` up/down cleanly from any cwd |
+| 2 | Re-core Compose at project level, with folder and registry targeting | 2.5–3.5 d | All `examples/*.yml` up/down cleanly from any cwd |
 | 3 | Reliability: errors, timeouts, signals, state | 1.5–2 d | Acceptance criteria A3–A8 |
 | 4 | Daily-driver ergonomics | 1.5–2 d | `logs -f`, `exec`, `ps`, `down`, completion |
+| 4b | YAML generator: wizard, one-liner, presets, export (added 2026-11-27) | 2–3 d | Every generated file passes `docker compose config -q` and comes up |
 | 5 | Docs consolidation + design docs | 1 d | Reconciliation table all ✅ or archived |
-| 6 | CI (old chunk 7, repurposed) | 0.5 d | Lint + smoke + scenarios on PRs |
+| 6 | CI extras (the core CI moved into Phase G) | 0.25 d | Docs-drift check and PR summary on PRs |
 
 ---
 
@@ -104,11 +107,50 @@ Every phase is gated by these. Each one maps to a scenario test (Phase 1).
 | D4 | `generate --image` (`docker run` from an image) | keep / fold into `run` verb | **Keep** as `run --image`, record it in state, honour `--no-start` |
 | D5 | Default scope of `cleanup`/`prune` | anything named / only `io.docker-ops.managed` resources | **Anything explicitly named; bulk ops only managed resources** |
 
+D1–D5 were resolved on 2026-11-27. The answers are in §3.1, and where they differ from the recommendations above, §3.1 wins.
+
+### 3.1 Decisions confirmed with the user (2026-11-27)
+
+These came from a 12-question review of how the tool will actually be used. They override anything earlier in this plan that conflicts.
+
+| Topic | Decision | Effect on the plan |
+|---|---|---|
+| Purpose | One tool for everything Docker: generate the YAML, bring it up, and manage every container, without remembering Docker syntax | Generation becomes a first-class feature (Phase 4b) |
+| Targeting | An explicit name wins; otherwise the current folder's Compose project; otherwise an **error**. No silent "last container" guess. Projects can also be registered by name and used from anywhere. | Phase 2.3 gains folder and registry resolution; the Phase 4 "`last` semantics" row is replaced |
+| Scope | **Now:** the tool only touches containers and projects it created (labelled `io.docker-ops.managed=true`). **Later:** any container on the host, behind a config switch. | Resolves D5 more strictly than recommended: named-but-unmanaged targets are refused for now |
+| Platforms | **Now:** macOS (Docker Desktop) and CI. CI runs on Linux, so Linux compatibility is required from the start. **Later:** Linux servers, then production. | Phase G's CI runs on Ubuntu; §6 verdicts stand until their preconditions are met |
+| Generator | Four ways in: interactive wizard, one-line flags, built-in presets, export of an existing container. It lives **inside** the tool as its own module, writes YAML only, and never calls Docker. | New Phase 4b. Resolves D1 (the menu becomes the wizard, reworked instead of frozen) and D4 (`--image` becomes the one-liner) |
+| YAML formats | **Keep both** Compose and the custom format | Reverses the D2 recommendation. The custom format is translated to Compose in memory, so there is still one execution path. The audit found the custom path never produced a working container, so this is a rebuild on top of the existing parser, not a preservation. |
+| Daily operations | Follow logs, shell/exec, pull-and-recreate, and a fast overview all matter. More will be added as usage grows. | Phase 4 stands; adding a verb must stay cheap, so each `operations/<verb>.sh` ships with help text and at least one test (guardrail rule I6) |
+| CLI | A new subcommand-first CLI. Old verbs stay as aliases. The confusing short flags that select operations are removed. Version 2.0.0. | Confirms decision 5 |
+| Command name | Installed as `docker-ops`, with `dops` as a short alias. Both names are free on PATH and in Homebrew. | Packaging detail for Phase 4 |
+| Nuke | Follows from scope: requires a terminal and a typed confirmation, and removes only tool-managed resources. A host-wide wipe waits until scope is "any". | Tightens Phase 0.3 |
+| Agents and git (D3) | An agent may commit on its own `rework-*` branch when asked. It never commits on `main`, never merges, and pushes only with the user's OK. | Supersedes "user-run git" in §4; details in [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md) |
+| Other AI tools | Codex CLI, Gemini CLI, agy and GitHub Copilot may work on this repo. Enforcement level chosen: local hooks, CI, and the user as merge gate. | New Phase G |
+| Rework model | Claude Fable 5.2 at high effort, on branch `rework-claude-fable-5-2` | Recorded in commit trailers and [`agent-log/`](agent-log/README.md) |
+
 ---
 
 ## 4. Phases
 
-Each phase runs on the existing chunk process: a `chunk_N_edit.md` per phase, user-run git, and a commit suggestion at stopping points. Under every phase, "Agents" says which helper agents are involved (§7).
+Each phase runs on the existing chunk process: a `chunk_N_edit.md` per phase and a commit suggestion at stopping points. Git follows §3.1: the agent commits on its own rework branch when asked, and the user merges. Under every phase, "Agents" says which helper agents are involved (§7).
+
+### Phase G — Guardrails for AI coding tools (1–1.5 days) — *before any refactor*
+
+Added 2026-11-27. The full design, with the reasons and the open questions, is in [`LLM_GUARDRAILS_PROPOSAL.md`](LLM_GUARDRAILS_PROPOSAL.md). It is **proposed and awaiting review**; nothing is installed.
+
+| Step | Work |
+|---|---|
+| G1 | `AGENTS.md` as the single instruction file, with pointer files for each tool; fix the stale parent `CLAUDE.md` |
+| G2 | `scripts/check.sh fast`: syntax, shellcheck ratchet, repo rules I1–I8, test-count ratchet |
+| G3 | Versioned git hooks (`.githooks/`) and `scripts/setup-dev.sh` |
+| G4 | GitHub Actions running the same script; branch protection on `main` (needs the branch pushed) |
+| G5 | Contract-test skeleton, with today's known bugs on a known-failing list that each later phase shrinks |
+| G6 | A drill that makes eight deliberate bad changes and confirms each is rejected |
+
+**Exit criteria:** the drill rejects every seeded regression, and the results are recorded in the action log.
+**Why first:** the rework changes most of the code, possibly with more than one AI tool. The checks need to exist before that starts, and the known-failing list gives each later fix a measured before and after.
+**Note on a baseline:** the shellcheck ratchet starts at 12 warnings (`shellcheck -x --severity=warning`, v0.11.0, at `974d8e6`). §8.1 lists 14 from an earlier run with a different invocation; the check script's command is the one that counts from here on.
 
 ### Phase 0 — Safety patch (0.5–1 day) — *do before any further daily use*
 
@@ -116,7 +158,7 @@ Each phase runs on the existing chunk process: a `chunk_N_edit.md` per phase, us
 |---|---|---|
 | 0.1 Reject a second operation (`conflicting operations: logs, nuke`); remove `-n`, `-c` short aliases; `help` consumes the remaining args verbatim | `lib/args_parser.sh:43-94, 191-199` | Closes C1 and C6 (`help -c` currently cleans `last_container`) |
 | 0.2 A single cleanup name → that name | `docker-ops.sh:144-173` | Closes C2; route through `handle_container_operation` |
-| 0.3 Delete the `cleanup all` positional; `nuke` requires `[[ -t 0 ]]` + typing `nuke`, even with `--force`; `DOCKER_OPS_ALLOW_NUKE=0` disables it entirely | `docker-ops.sh:150`, `operations/cleanup.sh` nuke/full | Closes C4 |
+| 0.3 Delete the `cleanup all` positional; `nuke` requires `[[ -t 0 ]]` + typing `nuke`, even with `--force`; `DOCKER_OPS_ALLOW_NUKE=0` disables it entirely. Per §3.1, `nuke` removes only tool-managed resources until scope is "any" | `docker-ops.sh:150`, `operations/cleanup.sh` nuke/full | Closes C4 |
 | 0.4 `install.sh` sources `generate.sh`; reinstall/update **create-then-swap**, never delete first; refuse when the yaml/service can't be resolved | `operations/install.sh:89,178-182,606-618` | Stops C3 data loss (full fix in Phase 2) |
 | 0.5 INT/TERM traps exit 130/143 (keep the EXIT trap and the NOTE at L16-19) | `docker-ops.sh:1136` | Closes H3 |
 | 0.6 State writes via `mktemp` in the same dir + `mkdir` lock; validate on load, quarantine `state.json.corrupt.<ts>`; remove the exit-trap sync | `lib/state.sh`, `docker-ops.sh:1128` | Closes C5, most of M2 |
@@ -165,15 +207,18 @@ Each phase runs on the existing chunk process: a `chunk_N_edit.md` per phase, us
   - `install`/`reinstall` → `up -d --force-recreate [svc]`.
   - `update` → `pull [svc] && up -d [svc]`.
   - `down <project|yaml>` → `down` (`--volumes` only with an explicit flag plus confirmation).
-- 2.3 **Target resolution** (`lib/targets.sh`):
-  - A name is resolved, in order, as a container (exact name or full ID), then a Compose service in a known project, then a project.
+- 2.3 **Target resolution** (`lib/targets.sh`), per §3.1:
+  - **Which project:** an explicit project name or YAML path wins. Otherwise the Compose file in the current folder (searching upward, as `docker compose` does). Otherwise the command fails with a message saying what it looked for. It never falls back to "last container".
+  - **Registry:** `add <name> <path>`, `ls`, `forget <name>` keep `{name → abs_yaml}` in state, so a registered project works from any folder.
+  - **Within a project,** a name is resolved, in order, as a container (exact name or full ID), then a Compose service, then a project.
+  - **Scope:** a target without the `io.docker-ops.managed=true` label is refused, with a message naming the config switch that will later allow it.
   - Ambiguity is an error listing the candidates.
   - Replaces `resolve_container_name` and `get_target_containers` word-splitting (`mapfile`).
 - 2.4 **Delete:**
   - Per-service slicing and `/tmp/compose_*` (`operations/generate.sh:260-412`).
   - `extract_project_name` per-day naming.
-  - The custom-YAML dialect (if D2).
-  - `detect_yaml_type`. Replace it with `docker compose -f … config -q` for validation.
+  - The custom-YAML **execution path** (the `docker run` assembly). The custom format itself stays (§3.1): its parser in `lib/yaml_parser.sh` is kept and feeds the translator in Phase 4b.
+  - `detect_yaml_type`'s Compose heuristics. Validate Compose with `docker compose -f … config -q`; keep only the check that tells the custom format (`containers:`) from Compose.
 - 2.5 **Fix `examples/`:**
   - Use healthchecks that work in the image: `wget -q --spider` for alpine, since `curl` is absent.
   - Remove the `nginx.conf` file-mount trap.
@@ -229,12 +274,36 @@ Each phase runs on the existing chunk process: a `chunk_N_edit.md` per phase, us
 | `prune` | Removes **only** `io.docker-ops.managed=true` resources that are stopped or dangling; shows a preview first |
 | `doctor` | Deps, versions, daemon, state integrity, orphaned `project-*-DD-MM-YY_default` networks (offers removal) |
 | Completion | `completions/docker-ops.{bash,zsh}`: verbs, flags, container/project names |
-| `last` semantics | Every verb with no target uses `last_target`, and **prints which target it chose** before acting; destructive verbs require an explicit target |
+| No-target behaviour | Replaced by §3.1: with no target, a verb acts on the current folder's project and **prints which project it chose** before acting. Outside a project folder it fails. `last_target` is kept only as history shown by `ps`/`doctor`, never as a default. |
+| Command names | Installed as `docker-ops` with a `dops` symlink (§3.1) |
+| Adding verbs | New verbs will arrive as usage grows. Each is one `operations/<verb>.sh` with help text and at least one scenario; the guardrail check (rule I6) fails without them. |
 
 **Exit criteria:** each verb has a scenario. A one-page "daily cheat-sheet" is generated from help (Phase 5).
 **Agents:**
 - doc generator: CLI reference regenerated from `help <cmd>`.
 - Q&A handler: seeds `docs/FAQ.md`.
+
+### Phase 4b — YAML generator (2–3 days)
+
+Added 2026-11-27 (§3.1). The generator is a module inside the tool with a strict boundary: **it writes YAML and never calls Docker to run anything.** Its only contact with Docker is read-only (`docker compose config -q` to validate, `docker inspect` for export). That boundary keeps it testable without a daemon and makes it cheap to split into its own tool later if it grows.
+
+| Entry point | Behaviour |
+|---|---|
+| `new` (no arguments) | Interactive wizard: image, ports, environment, volumes, healthcheck. Writes or extends `compose.yml` in the current folder. Reworks the existing interactive menu (`operations/generate.sh`) instead of freezing it. |
+| `new <service> --image … -p … -e … -v …` | The same result from flags, with no prompts, so it works in CI. Replaces `generate --image`, which ran `docker run` without writing any YAML. |
+| `new <preset>` | Built-in templates (for example postgres, redis, nginx) with healthchecks that work in the image |
+| `export <container>` | Turns an existing container into a Compose service, from `docker inspect` |
+| Custom format | A file in the custom format (`containers:`) is translated to Compose in memory and handed to the Phase 2 project model. One execution path for both formats. `convert <file>` writes the translation out. |
+
+- Every path ends with `docker compose config -q` on the result; a file that doesn't validate is not written.
+- Nothing is started by `new` or `export`. They print the next command (`dops up`).
+- Existing files are never overwritten without a diff and a confirmation.
+
+**Exit criteria:** for each entry point, the generated file validates and comes up with `up --wait`. For the custom format, the README's `containers:` sample translates and comes up; `examples/` has no custom-format file today (all eight are Compose), so this phase adds one as a test fixture.
+**Depends on:** Phase 2 (project model). It can run alongside Phase 4.
+**Agents:**
+- doc generator: `design/generator.md` before coding.
+- comlog: changelog entries.
 
 ### Phase 5 — Docs consolidation (1 day)
 
@@ -245,7 +314,9 @@ Each phase runs on the existing chunk process: a `chunk_N_edit.md` per phase, us
 
 **Exit criteria:** A11. Every claim in the README is covered by a scenario or smoke test (the doc generator emits a claim→test map).
 
-### Phase 6 — CI (0.5 day; old chunk 7, repurposed)
+### Phase 6 — CI extras (0.25 day; old chunk 7, repurposed)
+
+As of 2026-11-27 the core CI (shellcheck, smoke, scenarios, on Ubuntu and macOS) is built in Phase G, so the checks exist before the refactor. What remains here is the docs-drift check and the PR comment.
 
 - GitHub Actions on `ubuntu-latest`, which has Docker:
   - shellcheck
@@ -448,6 +519,7 @@ Four Claude Code subagents support the work. They advise and write documentation
 - **Progress:** add a progress table here (Phase | Status | chunk doc | gate result), maintained by comlog. Mark the old MVP plan "superseded by docs/DAILY_DRIVER_PLAN.md" in its header; don't delete it, since its chunk logs are the audit trail.
 - **Recurring tasks (`Tasks.md`):** the brittle-areas report and coverage report continue on each recurring run. From Phase 1 on, coverage comes from `scenarios.sh` + smoke (the `PS4` method), and the brittle report gains a scenario pass/fail column.
 - **Version:** `SCRIPT_VERSION` → `2.0.0-dev` at Phase 0, and `2.0.0` when Phase 5 passes.
+- **Who did what:** every agent-made commit carries an `Agent: <tool>/<model>` trailer, and each working session leaves a log with a handoff note in [`agent-log/`](agent-log/README.md). A new session, with any tool, starts from the newest log.
 - **Notes for the resume:**
   - `docs/Notes.md` holds the narrative write-up of this work, with a **"Resume-ready highlights"** block (paste-ready bullets plus a plain-language version).
   - notes-taker refreshes that block at each phase exit, using only **measured** results from §8.1.
