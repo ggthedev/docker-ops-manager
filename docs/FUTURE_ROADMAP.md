@@ -4,7 +4,7 @@
 
 This document outlines the planned feature enhancements and improvements for the Docker Ops Manager. The roadmap is organized by priority and implementation phases to ensure systematic development and testing.
 
-**Based on Docker Ops Manager by Gaurav Gupta (https://github.com/ggthedev/docker-ops-manager)**  
+**Based on Docker Ops Manager by Gaurav Gupta (<https://github.com/ggthedev/docker-ops-manager>)**  
 **Licensed under MIT License with Attribution Requirement**  
 **Copyright (c) 2024 Gaurav Gupta**
 
@@ -13,6 +13,7 @@ This document outlines the planned feature enhancements and improvements for the
 ## 🎯 Strategic Goals
 
 ### Primary Objectives
+
 1. **Scalability**: Handle large YAML files with 100+ containers efficiently
 2. **Performance**: Reduce deployment time through parallel processing
 3. **Reliability**: Implement robust error recovery and rollback mechanisms
@@ -20,6 +21,7 @@ This document outlines the planned feature enhancements and improvements for the
 5. **Production Ready**: Make the tool suitable for enterprise environments
 
 ### Success Metrics
+
 - **Deployment Speed**: 50% reduction in deployment time for large YAML files
 - **Error Recovery**: 90% success rate in automatic error recovery
 - **Resource Efficiency**: 30% reduction in memory usage during large deployments
@@ -32,6 +34,7 @@ This document outlines the planned feature enhancements and improvements for the
 ### 1.1 Parallel Processing Implementation
 
 #### Current Limitation
+
 ```bash
 # Current approach - Sequential processing
 for container in containers; do
@@ -40,6 +43,7 @@ done
 ```
 
 #### Proposed Solution
+
 ```bash
 # New parallel processing function
 generate_containers_parallel() {
@@ -55,7 +59,8 @@ generate_containers_parallel() {
 }
 ```
 
-#### Benefits
+#### Dependency-Aware Startup Benefits
+
 - **50% faster deployments** for multi-container applications
 - **Configurable parallelism** based on system resources
 - **Resource-aware processing** to prevent system overload
@@ -63,6 +68,7 @@ generate_containers_parallel() {
 ### 1.2 Batch Operations
 
 #### New Function: Native Docker Compose Operations
+
 ```bash
 generate_all_native() {
     local yaml_file="$1"
@@ -79,6 +85,7 @@ generate_all_native() {
 ```
 
 #### Benefits
+
 - **Native performance** using docker-compose directly
 - **Reduced complexity** for simple deployments
 - **Better error handling** through docker-compose's built-in mechanisms
@@ -86,6 +93,7 @@ generate_all_native() {
 ### 1.3 Resource Limits and Monitoring
 
 #### New Environment Variables
+
 ```bash
 # Performance Configuration
 DOCKER_OPS_MAX_PARALLEL_CONTAINERS=5
@@ -96,6 +104,7 @@ DOCKER_OPS_CPU_LIMIT_PERCENT=80
 ```
 
 #### Resource Monitoring Function
+
 ```bash
 monitor_deployment_resources() {
     # Monitor CPU usage
@@ -124,6 +133,7 @@ monitor_deployment_resources() {
 ### 2.1 Container Dependency Analysis
 
 #### Dependency Detection Function
+
 ```bash
 analyze_container_dependencies() {
     local yaml_file="$1"
@@ -146,6 +156,7 @@ analyze_container_dependencies() {
 ```
 
 #### Benefits
+
 - **Automatic dependency detection** from YAML files
 - **Correct startup order** for complex applications
 - **Prevention of startup failures** due to missing dependencies
@@ -153,6 +164,7 @@ analyze_container_dependencies() {
 ### 2.2 Smart Startup Order
 
 #### Dependency-Aware Startup
+
 ```bash
 start_containers_with_dependencies() {
     local yaml_file="$1"
@@ -177,6 +189,7 @@ start_containers_with_dependencies() {
 ```
 
 #### Benefits
+
 - **Reliable startup** for complex multi-service applications
 - **Automatic health check waiting** for dependencies
 - **Clear startup progress** with detailed logging
@@ -184,6 +197,7 @@ start_containers_with_dependencies() {
 ### 2.3 Dependency Validation
 
 #### Pre-deployment Validation
+
 ```bash
 validate_container_dependencies() {
     local yaml_file="$1"
@@ -209,6 +223,7 @@ validate_container_dependencies() {
 ### 3.1 Rollback System
 
 #### Automatic Rollback Function
+
 ```bash
 rollback_failed_deployment() {
     local yaml_file="$1"
@@ -234,6 +249,7 @@ rollback_failed_deployment() {
 ```
 
 #### Benefits
+
 - **Automatic recovery** from deployment failures
 - **State preservation** through rollback points
 - **Detailed failure analysis** for debugging
@@ -241,6 +257,7 @@ rollback_failed_deployment() {
 ### 3.2 Partial Success Handling
 
 #### Enhanced Success Tracking
+
 ```bash
 track_deployment_progress() {
     local total_containers="$1"
@@ -270,6 +287,7 @@ track_deployment_progress() {
 ### 3.3 Comprehensive Error Handling
 
 #### Enhanced Error Categories
+
 ```bash
 classify_deployment_error() {
     local error_message="$1"
@@ -305,6 +323,7 @@ classify_deployment_error() {
 ### 4.1 Real-time Progress Indicators
 
 #### Progress Bar Implementation
+
 ```bash
 show_deployment_progress() {
     local current="$1"
@@ -328,6 +347,7 @@ show_deployment_progress() {
 ```
 
 #### Benefits
+
 - **Real-time feedback** during long deployments
 - **Clear progress indication** for large YAML files
 - **Estimated time remaining** calculations
@@ -335,6 +355,7 @@ show_deployment_progress() {
 ### 4.2 Resource Monitoring Dashboard
 
 #### System Resource Tracking
+
 ```bash
 monitor_system_resources() {
     # CPU monitoring
@@ -366,6 +387,7 @@ monitor_system_resources() {
 ### 4.3 Performance Analytics
 
 #### Deployment Performance Metrics
+
 ```bash
 track_deployment_metrics() {
     local start_time="$1"
@@ -396,6 +418,7 @@ track_deployment_metrics() {
 ### 5.1 Enhanced Configuration System
 
 #### New Configuration Options
+
 ```json
 {
     "performance": {
@@ -429,6 +452,7 @@ track_deployment_metrics() {
 ### 5.2 Updated Documentation
 
 #### New README Sections
+
 ```markdown
 ## Large YAML File Support
 
@@ -465,6 +489,7 @@ export DOCKER_OPS_DEPENDENCY_TIMEOUT=600
 ```
 
 ### Recovery Configuration
+
 ```bash
 # Enable automatic rollback
 export DOCKER_OPS_ROLLBACK_ENABLED=true
@@ -473,6 +498,7 @@ export DOCKER_OPS_AUTO_ROLLBACK_ON_FAILURE=true
 # Partial success handling
 export DOCKER_OPS_PARTIAL_SUCCESS_THRESHOLD=75
 ```
+
 ```
 
 ---
@@ -494,6 +520,7 @@ export DOCKER_OPS_PARTIAL_SUCCESS_THRESHOLD=75
 ```
 
 #### Performance Benchmarks
+
 ```bash
 run_performance_benchmarks() {
     local test_files=("small.yml" "medium.yml" "large.yml" "xlarge.yml")
@@ -520,6 +547,7 @@ run_performance_benchmarks() {
 ### 6.2 Integration Testing
 
 #### End-to-End Test Scenarios
+
 ```bash
 test_complete_workflow() {
     # Test 1: Simple deployment
@@ -544,18 +572,21 @@ test_complete_workflow() {
 ## 📈 Success Metrics & KPIs
 
 ### Performance Metrics
+
 - **Deployment Speed**: 50% reduction in deployment time
 - **Resource Efficiency**: 30% reduction in memory usage
 - **Error Rate**: <5% deployment failures
 - **Recovery Time**: <2 minutes for automatic rollback
 
 ### User Experience Metrics
+
 - **Progress Visibility**: Real-time progress for all operations
 - **Error Clarity**: Clear, actionable error messages
 - **Recovery Success**: 90% success rate in automatic recovery
 - **Documentation Quality**: Comprehensive examples and guides
 
 ### Technical Metrics
+
 - **Code Coverage**: >90% test coverage
 - **Performance Regression**: <10% performance degradation
 - **Memory Leaks**: Zero memory leaks in long-running operations
@@ -566,6 +597,7 @@ test_complete_workflow() {
 ## 🚦 Implementation Guidelines
 
 ### Development Standards
+
 1. **Modular Design**: All new features must follow existing modular patterns
 2. **Backward Compatibility**: New features must not break existing functionality
 3. **Comprehensive Testing**: Each feature requires unit and integration tests
@@ -573,12 +605,14 @@ test_complete_workflow() {
 5. **Error Handling**: Robust error handling for all new functions
 
 ### Code Quality Requirements
+
 - **ShellCheck Compliance**: All new code must pass ShellCheck
 - **Performance Testing**: New features must be performance tested
 - **Memory Profiling**: Memory usage must be monitored and optimized
 - **Error Logging**: Comprehensive error logging for debugging
 
 ### Release Process
+
 1. **Feature Development**: Implement features in feature branches
 2. **Code Review**: All code must be reviewed by maintainers
 3. **Testing**: Comprehensive testing on multiple platforms
@@ -590,6 +624,7 @@ test_complete_workflow() {
 ## 🔮 Future Considerations
 
 ### Long-term Vision
+
 1. **Kubernetes Integration**: Support for Kubernetes manifests
 2. **Cloud Provider Integration**: Native support for cloud deployments
 3. **CI/CD Integration**: Built-in CI/CD pipeline support
@@ -597,6 +632,7 @@ test_complete_workflow() {
 5. **API Support**: RESTful API for programmatic access
 
 ### Scalability Goals
+
 - **Enterprise Features**: Role-based access control
 - **Multi-tenancy**: Support for multiple teams/projects
 - **Audit Logging**: Comprehensive audit trails
@@ -607,6 +643,7 @@ test_complete_workflow() {
 ## 📞 Contributing to the Roadmap
 
 ### How to Contribute
+
 1. **Feature Requests**: Submit detailed feature requests via GitHub issues
 2. **Implementation**: Fork the repository and implement features
 3. **Testing**: Help test new features and report bugs
@@ -614,8 +651,9 @@ test_complete_workflow() {
 5. **Feedback**: Provide feedback on roadmap priorities
 
 ### Contact Information
+
 - **GitHub Issues**: [https://github.com/ggthedev/docker-ops-manager/issues](https://github.com/ggthedev/docker-ops-manager/issues)
-- **Email**: gauravgupta@example.com
+- **Email**: <gauravgupta@example.com>
 - **Documentation**: [https://github.com/ggthedev/docker-ops-manager/docs](https://github.com/ggthedev/docker-ops-manager/docs)
 
 ---
@@ -626,4 +664,4 @@ test_complete_workflow() {
 
 *Last Updated: January 2024*  
 *Version: 1.0*  
-*Maintainer: Gaurav Gupta* 
+*Maintainer: Gaurav Gupta*

@@ -1,0 +1,9 @@
+# OS noise
+.DS_Store
+
+# Test scratch output (tests/README.md: "Scratch directory used by ad-hoc probes. Safe to delete.")
+tests/temp/
+tests/logs/
+
+# Raw, automatic agent tool-call logs (curated logs live in docs/agent-log/ and ARE committed)
+.agent-log/raw/

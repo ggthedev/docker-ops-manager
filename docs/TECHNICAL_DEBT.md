@@ -30,13 +30,16 @@ When an item is later resolved, the entry gets struck through or moved to "Resol
 - **Next step:** in `install_container`, if state record lacks `yaml_source`, look up `image` in the state record and delegate to `install_container_from_image`. Add a smoke assertion for the image-only install path.
 - **Audit:** [`chunk_2_edit.md`](chunk_2_edit.md) caveats; plan "Out-of-MVP items captured during execution".
 
-#### 1.2 Per-service `readiness_timeout` override is dropped at the generate call site
+#### 1.2 Custom-YAML generate path never waits for container readiness
 
-- **What:** `get_container_readiness_timeout` extracts `services.<name>.x-docker-ops.readiness_timeout` correctly (verified at chunk 5 iter 1: returns `120` for `db`, empty for `web` from `examples/simple-app.yml`). But the caller in `operations/generate.sh` invokes `wait_for_container_ready` without passing the `yaml_file` arg, so the YAML override path is silently skipped. Runtime log always shows the default 60s timeout regardless of the service's `x-docker-ops.readiness_timeout` annotation.
-- **Where:** [`operations/generate.sh`](../operations/generate.sh) — `wait_for_container_ready` invocation site. The function signature is `wait_for_container_ready(service_name, cli_timeout, yaml_file)`; current call drops the third arg.
-- **Why deferred:** chunk 5 iter 1 discovered this while verifying the dedup of `get_container_readiness_timeout`. Fix is one-line at the call site, but it changes a runtime behaviour (timeouts get longer for annotated services) and warrants its own chunk to add a smoke assertion proving the override is honored.
-- **Next step:** patch the generate-path `wait_for_container_ready` call to pass `"$yaml_file"` as the third arg. Add a smoke test that times a 120s-annotated service and asserts the wait exceeds 60s.
-- **Audit:** [`chunk_5_edit.md`](chunk_5_edit.md) iteration 1; plan "Chunk-5 tactical decisions".
+- **What:** `wait_for_container_ready` honors the per-service `x-docker-ops.readiness_timeout` annotation when it's passed `yaml_file` as its third arg. There are **two** generate code paths and they differ:
+  - **Docker Compose path** (`operations/generate.sh:364`): correctly invokes `wait_for_container_ready "$container_name" "${TIMEOUT:-}" "$yaml_file"` — the override flows through, this is fine.
+  - **Custom-YAML / docker-run path** (`operations/generate.sh:480-502`): calls `create_container`, updates state to `"running"`, prints success, and returns — **never invokes `wait_for_container_ready` at all**. The user gets a "success" line the instant `docker run` exits, regardless of whether the app inside has finished initializing or is already crash-looping.
+  - Effect: for compose YAMLs the per-service timeout works; for custom-YAML examples (`examples/api-service.yml`, `examples/web-app.yml` and similar) there is no readiness wait whatsoever, and the state file lies until `docker ps -a` is consulted.
+- **Where:** [`operations/generate.sh:480-502`](../operations/generate.sh) — after `create_container` success, before `return 0`. Add the missing `wait_for_container_ready "$container_name" "${TIMEOUT:-}" "$yaml_file"` call mirroring line 364.
+- **Why deferred:** discovered at chunk 5 iter 1 (initial framing wrong — assumed both paths shared the gap; verified 2026-05-20 daily-driver check that only the custom-YAML path is affected). One-line fix at the call site but materially changes runtime behaviour, so it warrants its own chunk with a smoke assertion.
+- **Next step:** add the `wait_for_container_ready` call after the custom-YAML state update. Add a smoke test that times an annotated service and asserts wait exceeds 60s.
+- **Audit:** [`chunk_5_edit.md`](chunk_5_edit.md) iter 1; verified [`brittle-areas-20-05-26.md`](brittle-areas-20-05-26.md) §2.
 
 #### 1.3 `force_stop_container` and normal `stop_container` use different state vocabulary
 

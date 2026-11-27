@@ -1,315 +1,47 @@
-# Docker Ops Manager - Test Suite
+# Docker Ops Manager — Tests
 
-This directory contains a comprehensive test suite for the Docker Ops Manager, designed to validate functionality, performance, security, and integration aspects of the system.
-
-## Test Structure
-
-The test suite is organized into the following categories:
-
-### Unit Tests (`unit/`)
-- **test_config_validation.sh**: Tests configuration loading, validation, and management
-- **test_yaml_parser.sh**: Tests YAML parsing, validation, and manipulation
-
-### Integration Tests (`integration/`)
-- **test_container_operations.sh**: Tests integration between container operations and other components
-
-### Functional Tests (`functional/`)
-- **test_complete_workflow.sh**: Tests complete end-to-end workflows
-
-### Performance Tests (`performance/`)
-- **test_load_performance.sh**: Tests system performance under various load conditions
-
-### Security Tests (`security/`)
-- **test_security_validation.sh**: Tests security aspects and validation
-
-## Quick Start
-
-### Prerequisites
-
-1. **Docker**: Ensure Docker is installed and running
-2. **bc**: Required for performance calculations
-   ```bash
-   # macOS
-   brew install bc
-   
-   # Ubuntu/Debian
-   sudo apt-get install bc
-   ```
-
-### Running Tests
-
-#### Run All Tests
-```bash
-cd docker-ops-manager/tests
-./test_runner.sh
-```
-
-#### Run Specific Test Categories
-```bash
-# Run only unit tests
-./test_runner.sh unit
-
-# Run unit and integration tests
-./test_runner.sh unit integration
-
-# Run performance tests only
-./test_runner.sh performance
-```
-
-#### Test Options
-```bash
-# Clean test artifacts before running
-./test_runner.sh --clean
-
-# Enable verbose output
-./test_runner.sh --verbose
-
-# Run specific categories with options
-./test_runner.sh --clean --verbose unit integration
-```
-
-## Test Configuration
-
-The test suite uses `test_config.sh` for configuration settings:
-
-- **Test timeouts**: Default timeouts for different test types
-- **Performance settings**: Number of containers, iterations, etc.
-- **Environment variables**: Test-specific environment configuration
-- **Validation settings**: Security and validation parameters
-
-## Test Results
-
-### Output Locations
-- **Test Results**: `tests/results/test_results.md`
-- **Test Logs**: `tests/logs/`
-- **Temporary Files**: `tests/temp/`
-
-### Result Format
-Tests generate a comprehensive markdown report including:
-- Test summary with pass/fail statistics
-- Individual test results with duration and messages
-- Performance metrics and benchmarks
-- Error details and troubleshooting information
-
-## Test Categories Details
-
-### Unit Tests
-Unit tests focus on individual components and functions:
-- **Configuration Management**: Loading, validation, environment overrides
-- **YAML Processing**: Parsing, validation, field extraction, modification
-- **Error Handling**: Invalid inputs, missing files, malformed data
-
-### Integration Tests
-Integration tests verify component interactions:
-- **Container Lifecycle**: Install, start, stop, restart, cleanup
-- **State Management**: State persistence and updates
-- **Configuration Integration**: Custom timeouts, force flags, log levels
-- **Error Propagation**: Error handling across components
-
-### Functional Tests
-Functional tests validate complete workflows:
-- **Full Application Deployment**: Multi-service applications
-- **Data Persistence**: Volume management and data retention
-- **Network Connectivity**: Service communication and isolation
-- **Health Monitoring**: Health checks and status reporting
-
-### Performance Tests
-Performance tests measure system efficiency:
-- **Single Application Performance**: Installation and operation times
-- **Multiple Applications**: Concurrent deployment and management
-- **Stress Testing**: High container count scenarios
-- **Resource Usage**: Memory, CPU, and disk utilization
-- **Long-running Stability**: Performance over extended periods
-
-### Security Tests
-Security tests validate security measures:
-- **Secure Configurations**: Read-only filesystems, dropped capabilities
-- **Insecure Detection**: Privileged containers, exposed ports
-- **Malicious Prevention**: Command injection, escape vectors
-- **Input Validation**: Sanitization and validation
-- **Network Security**: Port binding and isolation
-
-## Writing New Tests
-
-### Test Structure
-Each test script should follow this structure:
+## TL;DR
 
 ```bash
-#!/usr/bin/env bash
-
-# Test: Test name
-# Description: Brief description of what the test validates
-
-set -euo pipefail
-
-# Test parameters
-PROJECT_ROOT="$1"
-TEST_TEMP_DIR="$2"
-TEST_LOGS_DIR="$3"
-
-# Test setup
-setup_test() {
-    echo "Setting up test..."
-    # Setup code
-}
-
-# Test cleanup
-cleanup_test() {
-    echo "Cleaning up test..."
-    # Cleanup code
-}
-
-# Individual test functions
-test_specific_functionality() {
-    echo "Testing specific functionality..."
-    # Test implementation
-}
-
-# Main test execution
-main() {
-    echo "Starting tests..."
-    setup_test
-    # Run test functions
-    cleanup_test
-    echo "All tests passed!"
-}
-
-main "$@"
+cd docker-ops-manager
+bash tests/smoke.sh
 ```
 
-### Test Guidelines
-1. **Isolation**: Each test should be independent and not affect others
-2. **Cleanup**: Always clean up resources after tests
-3. **Assertions**: Use assertion functions for validation
-4. **Documentation**: Include clear descriptions and comments
-5. **Error Handling**: Handle errors gracefully and provide useful messages
+`smoke.sh` is the **only authoritative test gate** for daily-driver health. 11 tests covering CLI parsing, dispatch, multi-target fan-out, exit-code propagation, and arg validation. Runs in ~30s, no Docker daemon required for 10 of 11 tests.
 
-### Available Assertion Functions
-- `assert_equals expected actual message`
-- `assert_not_equals expected actual message`
-- `assert_contains haystack needle message`
-- `assert_not_contains haystack needle message`
-- `assert_file_exists file message`
-- `assert_file_not_exists file message`
-- `assert_directory_exists directory message`
-- `assert_exit_code expected actual message`
+If you want to make sure the daemon is up first (recommended for the `install_fake_returns_nonzero` test):
 
-## Troubleshooting
-
-### Common Issues
-
-#### Docker Not Running
 ```bash
-Error: Docker daemon is not running
-```
-**Solution**: Start Docker Desktop or Docker daemon
-
-#### Permission Issues
-```bash
-Error: Permission denied
-```
-**Solution**: Ensure test scripts are executable
-```bash
-chmod +x tests/*.sh
-chmod +x tests/*/*.sh
+bash tests/ensure-docker.sh && bash tests/smoke.sh
 ```
 
-#### Missing Dependencies
-```bash
-Error: 'bc' command is required
-```
-**Solution**: Install bc calculator
-```bash
-# macOS
-brew install bc
+## What's in here
 
-# Ubuntu/Debian
-sudo apt-get install bc
-```
+| File | Purpose |
+|---|---|
+| `smoke.sh` | The gate. Run this. |
+| `ensure-docker.sh` | Wakes Docker Desktop / starts the daemon, polls until ready. Sourceable from smoke.sh and CI. |
+| `test_*.sh` (top-level, except smoke) | Ad-hoc developer probes for specific features (animation, getopts, signal handling, etc.). Not a suite. Not gated. Useful when actively debugging the area they cover, ignorable otherwise. |
+| `temp/` | Scratch directory used by ad-hoc probes. Safe to delete. |
 
-#### Test Timeouts
-```bash
-Error: Test timed out
-```
-**Solution**: Increase timeout values in `test_config.sh` or check system resources
+## What used to be here
 
-### Debug Mode
-Enable verbose output for debugging:
-```bash
-./test_runner.sh --verbose
-```
+`tests/{unit,integration,functional,performance,security}/` plus `test_runner.sh` were the original "comprehensive test suite". They were removed 2026-05-20 because:
 
-### Individual Test Debugging
-Run individual tests directly:
-```bash
-cd tests/unit
-./test_config_validation.sh /path/to/project /path/to/temp /path/to/logs
-```
+- All 6 tests failed (`0/6` pass rate) for at least 6 months.
+- They reference functions that no longer exist (`parse_yaml_file`), break on `set -u`, and use a pre-2026 install workflow (`install <yaml>` rather than `generate <yaml>` then `install <name>`).
+- Anyone running them assumed the tool was broken; in fact the tests were the broken thing.
 
-## Continuous Integration
+A real coverage suite is tracked in [`docs/TECHNICAL_DEBT.md`](../docs/TECHNICAL_DEBT.md) §5.1. The bashcov-based upgrade is in §5.2.
 
-The test suite is designed to work with CI/CD pipelines:
+## Coverage right now
 
-### GitHub Actions Example
-```yaml
-name: Test Docker Ops Manager
-on: [push, pull_request]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bc
-      - name: Start Docker
-        run: sudo systemctl start docker
-      - name: Run tests
-        run: |
-          cd docker-ops-manager/tests
-          ./test_runner.sh --clean
-      - name: Upload test results
-        uses: actions/upload-artifact@v2
-        with:
-          name: test-results
-          path: docker-ops-manager/tests/results/
-```
+See [`docs/coverage-20-05-26.md`](../docs/coverage-20-05-26.md). Headline: **17.6%** of 279 functions exercised by smoke (intentionally low — smoke avoids real-Docker paths). Six operation modules sit at 0% because they need a live daemon and a real example YAML.
 
-## Performance Benchmarks
+To raise this without rewriting the legacy suite, the right next step is a `DOCKER_AVAILABLE=1`-gated extended smoke that generates one example, statuses + logs + cleans it up. Tracked in `TECHNICAL_DEBT.md` §5.
 
-The test suite includes performance benchmarks:
+## Adding a new probe
 
-### Expected Performance
-- **Single Application Installation**: < 30 seconds
-- **Multiple Applications (10)**: < 15 seconds per app
-- **Status Check**: < 5 seconds
-- **Cleanup**: < 20 seconds
-- **Memory Usage**: < 100MB per container
-- **CPU Usage**: < 5% per container
+Drop a `tests/test_<thing>.sh` next to the existing ad-hoc probes. Self-contained, no test framework, just bash. Make it executable and document its purpose at the top.
 
-### Benchmarking
-Run performance tests to measure your system:
-```bash
-./test_runner.sh performance
-```
-
-Results are saved in `tests/results/test_results.md` with detailed metrics.
-
-## Contributing
-
-When adding new tests:
-
-1. Follow the existing test structure and naming conventions
-2. Include comprehensive documentation
-3. Ensure tests are isolated and clean up after themselves
-4. Add appropriate assertions and error handling
-5. Update this README if adding new test categories
-
-## Support
-
-For issues with the test suite:
-1. Check the troubleshooting section
-2. Review test logs in `tests/logs/`
-3. Run tests with `--verbose` for detailed output
-4. Ensure all prerequisites are met 
+For a real test that should gate daily-driver health, extend `smoke.sh` directly — add a new test function and call it from `main()`. Keep the runtime budget under ~60s total.

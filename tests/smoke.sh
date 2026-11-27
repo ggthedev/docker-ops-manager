@@ -44,6 +44,29 @@ else
 fi
 
 # -----------------------------------------------------------------------------
+# Docker liveness check
+#
+# Set SMOKE_SKIP_DOCKER_CHECK=1 to skip (e.g. in CI where Docker is guaranteed
+# present, or for parser-only smoke runs on a machine without Docker).
+# Set SMOKE_DOCKER_STRICT=1 to additionally verify with `docker run hello-world`.
+# -----------------------------------------------------------------------------
+if [[ "${SMOKE_SKIP_DOCKER_CHECK:-0}" != "1" ]]; then
+    if [[ -f "$SCRIPT_DIR/ensure-docker.sh" ]]; then
+        # shellcheck disable=SC1090,SC1091
+        source "$SCRIPT_DIR/ensure-docker.sh"
+        if [[ "${SMOKE_DOCKER_STRICT:-0}" == "1" ]]; then
+            ensure_docker --strict || {
+                echo "WARN: Docker not ready (strict). Some tests may misbehave; continuing."
+            }
+        else
+            ensure_docker || {
+                echo "WARN: Docker not ready. Some tests may misbehave; continuing."
+            }
+        fi
+    fi
+fi
+
+# -----------------------------------------------------------------------------
 # Output helpers
 # -----------------------------------------------------------------------------
 if [[ -t 1 ]]; then
