@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The commit-policy check walks history back to tests/baseline/policy-base.
           fetch-depth: 0
@@ -42,7 +42,9 @@ jobs:
       - name: Commit policy (subject, Agent trailer, protected paths)
         run: scripts/git-policy.sh range
 
+      # Runs even when the commit policy fails, so one run shows every problem.
       - name: Full gate
+        if: ${{ !cancelled() }}
         run: scripts/check.sh full
 
   macos:
@@ -53,7 +55,7 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       HOMEBREW_NO_INSTALL_CLEANUP: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install bash 4+, GNU timeout, jq and yq
         run: |
